@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace FerroWin.Services;
 
 public enum LogLevel

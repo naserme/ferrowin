@@ -1,0 +1,246 @@
+<Window x:Class="FerroWin.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FerroWin — Rust Windows 11 Suite Supervisor"
+        Width="1120" Height="780"
+        MinWidth="920" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F1117"
+        Foreground="#E5E7EB"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#232836" />
+            <Setter Property="Foreground" Value="#E5E7EB" />
+            <Setter Property="BorderBrush" Value="#32394D" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="#3B82F6" />
+            <Setter Property="BorderBrush" Value="#60A5FA" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="#7F1D1D" />
+            <Setter Property="BorderBrush" Value="#EF4444" />
+            <Setter Property="Foreground" Value="#FEE2E2" />
+        </Style>
+
+        <Style x:Key="FilterButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#9CA3AF" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2563EB" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="165" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#171A23" BorderBrush="#232836" BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="FerroWin" FontSize="22" FontWeight="Bold" Foreground="#F9FAFB" />
+                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="RUST SUITE SUPERVISOR" FontSize="10" FontWeight="Bold" Foreground="#7AA2F7" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="InstallRootText" Text="Install Root: D:\software\Installed" FontSize="12" Foreground="#9CA3AF" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
+                            <TextBlock x:Name="RustRamText" Text="Rust Suite: 0.0 MB" FontSize="12" FontWeight="SemiBold" Foreground="#4ADE80" />
+                        </Border>
+                        <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
+                            <TextBlock x:Name="WinRamText" Text="Windows Shell: 0.0 MB" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" />
+                        </Border>
+                        <Border Background="#111827" BorderBrush="#1F2937" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                            <TextBlock x:Name="ActiveCountText" Text="Active: 0 / 17" FontSize="12" Foreground="#D1D5DB" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8">
+                        <CheckBox x:Name="StartWithWindowsBox"
+                                  Content="Start with Windows"
+                                  Foreground="#D1D5DB"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,14,0"
+                                  Click="StartWithWindowsBox_Click" />
+                        <TextBlock Text="Preset:" VerticalAlignment="Center" Foreground="#9CA3AF" Margin="0,0,6,0" FontSize="12" />
+                        <ComboBox x:Name="PresetCombo" Width="125" Height="28" SelectedIndex="0"
+                                  Background="#232836" Foreground="#111827"
+                                  SelectionChanged="PresetCombo_SelectionChanged">
+                            <ComboBoxItem Content="Recommended" />
+                            <ComboBoxItem Content="Minimal" />
+                            <ComboBoxItem Content="Full" />
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ApplySuiteBtn" Content="Apply Enabled Suite" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="ApplySuiteBtn_Click" />
+                        <Button x:Name="EmergencyBtn" Content="Emergency Restore Windows Defaults" Style="{StaticResource DangerButton}" Click="EmergencyBtn_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Category Filter Bar -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="FilterAll" Content="All (17)" Style="{StaticResource FilterButton}" IsChecked="True" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterDaemons" Content="Shell &amp; Daemons (5)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterGui" Content="GUI Apps (6)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterCli" Content="CLI Tools (6)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Text="Watchdog: max 3 restarts / 5 min -> auto Windows fallback" FontSize="11.5" Foreground="#6B7280" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <Button Content="Refresh" Style="{StaticResource ActionButton}" Padding="10,4" Click="RefreshBtn_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Tool Cards List -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <ItemsControl x:Name="ToolsList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#171A23" BorderBrush="#232836" BorderThickness="1" CornerRadius="8" Padding="14,11" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                          VerticalAlignment="Center" Margin="0,0,12,0"
+                                          Click="ToolCheckBox_Click" />
+
+                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="Bold" Foreground="#F9FAFB" />
+                                        <Border Background="#1F2432" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CategoryBadge}" FontSize="9.5" FontWeight="Bold" Foreground="#7AA2F7" />
+                                        </Border>
+                                        <TextBlock Text="{Binding VersionText}" FontSize="11" Foreground="#6B7280" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ReplacesText}" FontSize="11.5" Foreground="#93C5FD" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding FallbackSummary}" FontSize="10.5" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,14,0" MinWidth="135">
+                                    <Border Background="{Binding StatusBadgeBrush}" CornerRadius="5" Padding="8,3" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding StatusBadgeText}" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                                    </Border>
+                                    <TextBlock Text="{Binding RamText}" FontSize="11.5" Foreground="#D1D5DB" HorizontalAlignment="Right" Margin="0,4,0,0" />
+                                    <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding InstallProgress}"
+                                                 Visibility="{Binding IsInstalling, Converter={StaticResource BoolToVis}}"
+                                                 Margin="0,4,0,0" Foreground="#7AA2F7" Background="#232836" BorderThickness="0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="{Binding InstallButtonText}" Style="{StaticResource ActionButton}"
+                                            Margin="0,0,6,0" Tag="{Binding Id}" Click="InstallToolBtn_Click" />
+                                    <Button Content="{Binding StartButtonText}" Style="{StaticResource PrimaryButton}"
+                                            Margin="0,0,6,0" Tag="{Binding Id}"
+                                            Visibility="{Binding CanStart, Converter={StaticResource BoolToVis}}"
+                                            Click="StartToolBtn_Click" />
+                                    <Button Content="Stop" Style="{StaticResource ActionButton}"
+                                            Margin="0,0,6,0" Tag="{Binding Id}"
+                                            Visibility="{Binding CanStop, Converter={StaticResource BoolToVis}}"
+                                            Click="StopToolBtn_Click" />
+                                    <Button Content="Restore Default" Style="{StaticResource DangerButton}"
+                                            Tag="{Binding Id}"
+                                            Visibility="{Binding CanRestore, Converter={StaticResource BoolToVis}}"
+                                            Click="RestoreToolBtn_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Watchdog & Activity Log -->
+        <Border Grid.Row="3" Background="#0B0D12" BorderBrush="#232836" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,12,0,0">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock Text="Watchdog &amp; Activity Log" FontSize="12" FontWeight="Bold" Foreground="#9CA3AF" />
+                    <TextBlock x:Name="LogPathText" Text="" FontSize="10.5" Foreground="#4B5563" HorizontalAlignment="Right" />
+                </Grid>
+                <ListBox x:Name="LogListBox"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Foreground="#D1D5DB"
+                         FontFamily="Consolas"
+                         FontSize="11"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
