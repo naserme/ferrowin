@@ -76,6 +76,8 @@ internal static class Program
         await RunAsync("On-demand GUI app clean close vs abnormal crash fallback", TestOnDemandAppCleanCloseVsCrashAsync);
         Run("ConfigService roundtrip save and load", TestConfigRoundtrip);
         Run("PATH helper add/remove is idempotent and case-insensitive", TestPathHelpers);
+        Run("VersionComparer handles SemVer, pre-release, and calendar tags", TestVersionComparer);
+        Run("BundleManifestStore roundtrip and bundled-first path resolution", TestBundleManifestAndResolution);
 
         Console.WriteLine($"\nResult: {_passed} passed, {_failed} failed.");
         return _failed == 0 ? 0 : 1;
@@ -422,5 +424,56 @@ internal static class Program
 
         var removed = PathAndStartupService.RemoveDirectoryFromPathString(addedAgain, @"D:\SOFTWARE\INSTALLED\RustCliBin");
         Assert(removed == initial, $"Expected '{initial}' after remove, got '{removed}'");
+    }
+
+    private static void TestVersionComparer()
+    {
+        Assert(VersionComparer.IsNewerVersion("v0.4.1", "v0.4.2"), "v0.4.2 should be newer than v0.4.1");
+        Assert(!VersionComparer.IsNewerVersion("v0.15.0", "0.15.0"), "v0.15.0 and 0.15.0 are equal");
+        Assert(!VersionComparer.IsNewerVersion("v1.2.0", "v1.1.9"), "v1.1.9 is older than v1.2.0");
+        Assert(VersionComparer.IsNewerVersion("detected", "v0.4.1"), "detected should be upgraded");
+        Assert(VersionComparer.IsNewerVersion(null, "v1.0.0"), "null current should treat latest as newer");
+        Assert(!VersionComparer.IsNewerVersion("v1.0.0", null), "null latest should not be newer");
+        Assert(VersionComparer.IsNewerVersion("v1.0.0-beta.1", "v1.0.0"), "stable should be newer than pre-release");
+        Assert(VersionComparer.IsNewerVersion("20240203-110809-5046fc22", "20250101-000000-abcdef01"), "newer calendar tag should be detected");
+        Assert(!VersionComparer.IsNewerVersion("20240203-110809-5046fc22", "20240203-110809-5046fc22"), "identical calendar tag should not be newer");
+    }
+
+    private static void TestBundleManifestAndResolution()
+    {
+        var tempBase = Path.Combine(Path.GetTempPath(), $"ferrowin_bundle_{Guid.NewGuid():N}");
+        var bundledRoot = Path.Combine(tempBase, "tools");
+        var externalRoot = Path.Combine(tempBase, "external");
+
+        try
+        {
+            var smooth = ToolCatalog.FindById("smooth")!;
+            var bundledExe = Path.Combine(bundledRoot, "Smooth", "smooth.exe");
+            var externalExe = Path.Combine(externalRoot, "Smooth", "smooth.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(bundledExe)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(externalExe)!);
+            File.WriteAllText(bundledExe, "bundled");
+            File.WriteAllText(externalExe, "external");
+
+            BundleManifestStore.UpsertEntry(bundledRoot, "smooth", "v0.4.1", "smooth.exe", "Smooth/smooth.exe", "1.1.0");
+            var loaded = BundleManifestStore.Load(bundledRoot);
+            Assert(loaded is not null, "Manifest should load");
+            Assert(loaded!.BundleVersion == "1.1.0", "Unexpected BundleVersion");
+            Assert(loaded.Tools["smooth"].Version == "v0.4.1", "Manifest entry version mismatch");
+
+            var detected = ConfigService.DetectInstalledExe(smooth, externalRoot, bundledRoot);
+            Assert(string.Equals(detected, bundledExe, StringComparison.OrdinalIgnoreCase), "Bundled exe must take priority over external root");
+
+            var ver = InstallerService.ReadInstalledVersion(smooth, externalRoot, bundledRoot);
+            Assert(ver == "v0.4.1", $"Expected manifest version v0.4.1, got '{ver}'");
+
+            Assert(ConfigService.HasBundledTools(bundledRoot), "HasBundledTools should return true");
+            Assert(ConfigService.GetEffectiveInstallRoot(externalRoot, bundledRoot) == bundledRoot, "Effective root should be bundledRoot");
+        }
+        finally
+        {
+            if (Directory.Exists(tempBase))
+                Directory.Delete(tempBase, recursive: true);
+        }
     }
 }
