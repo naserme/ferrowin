@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8FA2D0DB-AAD4-4EFD-8CA5-C403E69A3D9B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FerroWin", "src\FerroWin\FerroWin.csproj", "{FC4E8AD6-E578-4554-B353-EC493B76A674}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{BDA96A81-4188-41F8-9BC6-9D4D3A769C16}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FerroWin.Tests", "tests\FerroWin.Tests\FerroWin.Tests.csproj", "{1D9405C1-7D64-4E35-830B-33CFF14CA0F2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{FC4E8AD6-E578-4554-B353-EC493B76A674}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FC4E8AD6-E578-4554-B353-EC493B76A674}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FC4E8AD6-E578-4554-B353-EC493B76A674}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FC4E8AD6-E578-4554-B353-EC493B76A674}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1D9405C1-7D64-4E35-830B-33CFF14CA0F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1D9405C1-7D64-4E35-830B-33CFF14CA0F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1D9405C1-7D64-4E35-830B-33CFF14CA0F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1D9405C1-7D64-4E35-830B-33CFF14CA0F2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{FC4E8AD6-E578-4554-B353-EC493B76A674} = {8FA2D0DB-AAD4-4EFD-8CA5-C403E69A3D9B}
+		{1D9405C1-7D64-4E35-830B-33CFF14CA0F2} = {BDA96A81-4188-41F8-9BC6-9D4D3A769C16}
+	EndGlobalSection
+EndGlobal
