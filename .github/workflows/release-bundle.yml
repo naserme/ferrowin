@@ -1,0 +1,50 @@
+name: Build & Attach Offline Bundle
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach bundle to (e.g. v1.1.0)'
+        required: true
+        default: 'v1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-bundle:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run unit tests
+        run: dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
+
+      - name: Build 27-tool offline bundle ZIP
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          $outDir = Join-Path $env:RUNNER_TEMP "FerroWin"
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE "publish\FerroWin-$tag-win-x64-bundle.zip"
+          .\scripts\build-bundle.ps1 -OutputDir $outDir -ZipOutput $zipPath -Version $ver
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+          echo "BUNDLE_ZIP=$zipPath" >> $env:GITHUB_ENV
+
+      - name: Upload bundle to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh release upload "$env:RELEASE_TAG" "$env:BUNDLE_ZIP" --clobber
