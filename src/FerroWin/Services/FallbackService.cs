@@ -60,6 +60,12 @@ public sealed class FallbackService : IFallbackHandler
                 _log.Success(tool.Name, "Launched native Windows Notepad (notepad.exe).");
                 break;
 
+            case FallbackStrategy.LaunchSnippingTool:
+                if (!TryStartShellTarget("SnippingTool.exe"))
+                    StartShellTarget("ms-screenclip:");
+                _log.Success(tool.Name, "Launched native Windows Snipping Tool.");
+                break;
+
             case FallbackStrategy.LaunchTerminal:
                 if (!TryStartShellTarget("wt.exe"))
                     StartShellTarget("powershell.exe");

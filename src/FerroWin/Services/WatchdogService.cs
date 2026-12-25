@@ -13,11 +13,14 @@ public interface IProcessController
     ProcessSnapshot GetSnapshot(string processName);
     bool StartProcess(ToolDefinition tool, string exePath, string arguments, out string? error);
     void StopProcess(string processName);
+    int? ConsumeLastExitCode(string toolId);
     double SampleWindowsShellRamMb();
 }
 
 public sealed class RealProcessController : IProcessController
 {
+    private readonly ConcurrentDictionary<string, Process> _trackedProcesses = new(StringComparer.OrdinalIgnoreCase);
+
     private static readonly string[] WindowsShellProcesses =
     [
         "explorer",
@@ -85,6 +88,12 @@ public sealed class RealProcessController : IProcessController
                 return false;
             }
 
+            if (_trackedProcesses.TryRemove(tool.Id, out var previous))
+            {
+                try { previous.Dispose(); } catch { }
+            }
+            _trackedProcesses[tool.Id] = proc;
+
             return true;
         }
         catch (Exception ex)
@@ -107,6 +116,33 @@ public sealed class RealProcessController : IProcessController
             {
                 p.Dispose();
             }
+        }
+    }
+
+    public int? ConsumeLastExitCode(string toolId)
+    {
+        if (!_trackedProcesses.TryGetValue(toolId, out var tracked))
+            return null;
+
+        try
+        {
+            if (!tracked.HasExited)
+                return null;
+
+            var code = tracked.ExitCode;
+            if (_trackedProcesses.TryRemove(toolId, out var removed))
+            {
+                removed.Dispose();
+            }
+            return code;
+        }
+        catch
+        {
+            if (_trackedProcesses.TryRemove(toolId, out var removed))
+            {
+                try { removed.Dispose(); } catch { }
+            }
+            return null;
         }
     }
 
@@ -428,7 +464,22 @@ public sealed class WatchdogService : IDisposable
                 var wasRunningMonitored = state.Status == ToolStatus.Running && state.IsMonitored && !state.StoppedByUser;
                 if (wasRunningMonitored)
                 {
-                    await HandleUnexpectedExitAsync(tool, ct);
+                    var exitCode = _proc.ConsumeLastExitCode(tool.Id);
+                    if (tool.Mode == ToolMode.OnDemandApp && exitCode == 0)
+                    {
+                        state.IsMonitored = false;
+                        state.Status = ConfigService.DetectInstalledExe(tool, _config.InstallRoot) is not null
+                            ? ToolStatus.InstalledStopped
+                            : ToolStatus.NotInstalled;
+                        state.LastError = null;
+                        state.CrashTimestamps.Clear();
+                        state.RestartCount = 0;
+                        _log.Info(tool.Name, "Closed cleanly by user.");
+                    }
+                    else
+                    {
+                        await HandleUnexpectedExitAsync(tool, ct);
+                    }
                 }
             }
         }
