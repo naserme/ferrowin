@@ -214,6 +214,9 @@ function Complete-DownloadItem($entry) {
             if (-not $srcExe) {
                 $srcExe = $allExes | Where-Object { $_.BaseName -match [Regex]::Escape([System.IO.Path]::GetFileNameWithoutExtension($t.Exe)) } | Select-Object -First 1
             }
+            if (-not $srcExe -and @($allExes).Count -eq 1) {
+                $srcExe = @($allExes)[0]
+            }
             if (-not $srcExe) {
                 $msi = Get-ChildItem -Path $tmpExt -Filter "*.msi" -Recurse -File | Select-Object -First 1
                 if ($msi) {

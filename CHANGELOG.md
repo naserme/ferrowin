@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.2.1] - 2026-12-26
+
+### Fixed
+- **RustNotepad single-exe ZIP extraction:** Upstream `RustNotepad-*-windows-x64.zip` contains `notepad.exe` rather than `RustNotepad.exe`. Added a safe single-executable ZIP fallback in both `InstallerService.FindPrimaryExecutable` and `scripts/build-bundle.ps1` (saving the extracted binary to `tool.GetExpectedExePath`), fixing the automated GitHub Actions 27/27 release bundle build.
+
+---
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

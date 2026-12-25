@@ -214,13 +214,7 @@ public sealed class InstallerService
                 }
 
                 var sourceDir = Path.GetDirectoryName(exeSource)!;
-                finalExePath = Path.Combine(targetDir, tool.Mode == ToolMode.CliUtility ? tool.ExeName : Path.GetFileName(exeSource));
-
-                // Normalize Kanata executable to kanata.exe when needed, or keep exact name.
-                if (tool.Id.Equals("kanata", StringComparison.OrdinalIgnoreCase))
-                {
-                    finalExePath = Path.Combine(targetDir, tool.ExeName);
-                }
+                finalExePath = tool.GetExpectedExePath(effectiveRoot);
 
                 CopyFileAtomic(exeSource, finalExePath);
 
@@ -322,8 +316,13 @@ public sealed class InstallerService
                 .FirstOrDefault();
         }
 
-        return allExes.FirstOrDefault(p =>
+        var match = allExes.FirstOrDefault(p =>
             Regex.IsMatch(Path.GetFileNameWithoutExtension(p), Regex.Escape(tool.ProcessName), RegexOptions.IgnoreCase));
+        if (match is not null)
+            return match;
+
+        // If the archive contains exactly one executable (e.g. RustNotepad ships notepad.exe), use it.
+        return allExes.Count == 1 ? allExes[0] : null;
     }
 
     private static void WriteInstalledMetadata(ToolDefinition tool, string installRoot, string version, string assetName)

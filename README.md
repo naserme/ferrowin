@@ -2,7 +2,7 @@
 
 # FerroWin
 
-![Version](https://img.shields.io/badge/Version-v1.2.0-7AA2F7?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.2.1-7AA2F7?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
 ![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
@@ -159,7 +159,7 @@ dotnet build FerroWin.sln -c Release
 dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
 
 # Build complete offline all-in-one bundle (FerroWin.exe + all 27 tools + manifest.json + release ZIP)
-.\scripts\build-bundle.ps1 -Version 1.2.0
+.\scripts\build-bundle.ps1 -Version 1.2.1
 ```
 
 ---
