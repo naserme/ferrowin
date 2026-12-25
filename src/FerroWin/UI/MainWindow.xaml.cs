@@ -69,6 +69,11 @@ public partial class MainWindow : Window
             _allViewModels.Add(new ToolViewModel(def, enabled));
         }
 
+        FilterAll.Content = $"All ({ToolCatalog.All.Count})";
+        FilterDaemons.Content = $"Shell & Daemons ({ToolCatalog.All.Count(t => t.Category == ToolCategory.ShellAndDaemon)})";
+        FilterGui.Content = $"GUI Apps ({ToolCatalog.All.Count(t => t.Category == ToolCategory.GuiReplacement)})";
+        FilterCli.Content = $"CLI Tools ({ToolCatalog.All.Count(t => t.Category == ToolCategory.CliUtility)})";
+
         ApplyFilter();
         SyncStatesToUi();
 

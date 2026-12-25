@@ -151,10 +151,10 @@
         <!-- Category Filter Bar -->
         <Grid Grid.Row="1" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="FilterAll" Content="All (17)" Style="{StaticResource FilterButton}" IsChecked="True" Checked="Filter_Checked" />
-                <RadioButton x:Name="FilterDaemons" Content="Shell &amp; Daemons (5)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
-                <RadioButton x:Name="FilterGui" Content="GUI Apps (6)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
-                <RadioButton x:Name="FilterCli" Content="CLI Tools (6)" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterAll" Content="All" Style="{StaticResource FilterButton}" IsChecked="True" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterDaemons" Content="Shell &amp; Daemons" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterGui" Content="GUI Apps" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
+                <RadioButton x:Name="FilterCli" Content="CLI Tools" Style="{StaticResource FilterButton}" Margin="4,0,0,0" Checked="Filter_Checked" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <TextBlock Text="Watchdog: max 3 restarts / 5 min -> auto Windows fallback" FontSize="11.5" Foreground="#6B7280" Margin="0,0,12,0" VerticalAlignment="Center" />
