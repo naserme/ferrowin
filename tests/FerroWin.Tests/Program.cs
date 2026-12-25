@@ -11,6 +11,7 @@ internal sealed class FakeProcessController : IProcessController
     public int StartCalls { get; private set; }
     public int StopCalls { get; private set; }
     public Dictionary<string, ProcessSnapshot> Snapshots { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> NextExitCodes { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public ProcessSnapshot GetSnapshot(string processName) =>
         Snapshots.TryGetValue(processName, out var snap) ? snap : new ProcessSnapshot([], 0);
@@ -33,6 +34,16 @@ internal sealed class FakeProcessController : IProcessController
     {
         StopCalls++;
         Snapshots[processName] = new ProcessSnapshot([], 0);
+    }
+
+    public int? ConsumeLastExitCode(string toolId)
+    {
+        if (NextExitCodes.TryGetValue(toolId, out var code))
+        {
+            NextExitCodes.Remove(toolId);
+            return code;
+        }
+        return null;
     }
 
     public double SampleWindowsShellRamMb() => 950.0;
@@ -58,10 +69,11 @@ internal static class Program
     {
         Console.WriteLine("Running FerroWin Test Suite...\n");
 
-        Run("Catalog has 17 unique verified tools", TestCatalogIntegrity);
+        Run("Catalog has 27 unique verified tools", TestCatalogIntegrity);
         Run("Asset regex matches real x64 assets and rejects unsafe ones", TestAssetRegexMatching);
         await RunAsync("Watchdog restarts 3 times then falls back on crash #4", TestWatchdogCrashEscalationAsync);
         await RunAsync("Watchdog resets crash counter after healthy uptime", TestWatchdogHealthyResetAsync);
+        await RunAsync("On-demand GUI app clean close vs abnormal crash fallback", TestOnDemandAppCleanCloseVsCrashAsync);
         Run("ConfigService roundtrip save and load", TestConfigRoundtrip);
         Run("PATH helper add/remove is idempotent and case-insensitive", TestPathHelpers);
 
@@ -107,9 +119,9 @@ internal static class Program
 
     private static void TestCatalogIntegrity()
     {
-        Assert(ToolCatalog.All.Count == 17, $"Expected 17 tools, got {ToolCatalog.All.Count}");
+        Assert(ToolCatalog.All.Count == 27, $"Expected 27 tools, got {ToolCatalog.All.Count}");
         var ids = ToolCatalog.All.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Assert(ids.Count == 17, "Duplicate tool IDs found");
+        Assert(ids.Count == 27, "Duplicate tool IDs found");
 
         foreach (var tool in ToolCatalog.All)
         {
@@ -118,7 +130,7 @@ internal static class Program
             Assert(!string.IsNullOrWhiteSpace(tool.AssetRegex), $"Empty AssetRegex for {tool.Id}");
         }
 
-        Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Full).Count == 17, "Full preset should include all 17 tools");
+        Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Full).Count == 27, "Full preset should include all 27 tools");
         Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Recommended).Count >= 5, "Recommended preset should include core tools");
         Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Minimal).Count >= 3, "Minimal preset should include minimal tools");
     }
@@ -143,7 +155,17 @@ internal static class Program
             ["bottom"] = ("bottom_x86_64-pc-windows-msvc.zip", ["bottom_x86_64-pc-windows-gnu.zip", "bottom_aarch64-pc-windows-msvc.zip", "bottom_x86_64_installer.msi"]),
             ["dust"] = ("dust-v1.2.8-x86_64-pc-windows-msvc.zip", ["dust-v1.2.8-aarch64-pc-windows-msvc.zip", "dust-v1.2.8-i686-pc-windows-msvc.zip"]),
             ["dua"] = ("dua-v3.2.0-x86_64-pc-windows-msvc.zip", ["dua-v3.2.0-aarch64-pc-windows-msvc.zip", "dua-v3.2.0-i686-pc-windows-msvc.zip"]),
-            ["ouch"] = ("ouch-x86_64-pc-windows-msvc.zip", ["ouch-aarch64-pc-windows-msvc.zip", "ouch-x86_64-pc-windows-msvc.zip.sigstore.json"])
+            ["ouch"] = ("ouch-x86_64-pc-windows-msvc.zip", ["ouch-aarch64-pc-windows-msvc.zip", "ouch-x86_64-pc-windows-msvc.zip.sigstore.json"]),
+            ["appswitcher"] = ("AppSwitcher-Rust-v2.0.0-win-x64.exe", ["AppSwitcher-Rust-v2.0.0-win-arm64.exe", "AppSwitcher-Rust-v2.0.0-win-x64-setup.exe"]),
+            ["jiffshot"] = ("Devolutions.Jiffshot-windows-x64-0.13.0.zip", ["Devolutions.Jiffshot-windows-x64-0.13.0-symbols.zip", "Devolutions.Jiffshot-linux-x64-0.13.0.tar.gz"]),
+            ["rust-image-viewer"] = ("rust-image-viewer.exe", ["rust-image-viewer_0.5.8_x64-setup.exe", "rust-image-viewer-legacy.exe"]),
+            ["renotepad"] = ("RENotepad-0.30.0-portable.zip", ["RENotepad-0.30.0-setup.exe", "RENotepad-0.30.0-arm64.zip"]),
+            ["ferrispad"] = ("FerrisPad-v0.9.11-windows-x64.exe", ["FerrisPad-v0.9.11-windows-x64.zip", "FerrisPad-v0.9.11-windows-arm64.exe"]),
+            ["wezterm"] = ("WezTerm-windows-20240203-110809-5046fc22.zip", ["WezTerm-20240203-110809-5046fc22-setup.exe", "WezTerm-macos-20240203.zip"]),
+            ["spacedrive"] = ("Spacedrive-Updater-windows-x86_64.zip", ["Spacedrive-Updater-windows-x86_64.zip.sig", "Spacedrive-Updater-windows-arm64.zip"]),
+            ["zed"] = ("Zed-x86_64.exe", ["Zed-aarch64.exe", "zed-remote-server-windows-x86_64.zip"]),
+            ["lapce"] = ("Lapce-windows-portable.zip", ["lapce-proxy-windows-x86_64.gz", "Lapce-macos.dmg"]),
+            ["nushell"] = ("nu-0.118.0-x86_64-pc-windows-msvc.zip", ["nu-0.118.0-aarch64-pc-windows-msvc.zip", "nu-0.118.0-x86_64-pc-windows-gnu.zip"])
         };
 
         foreach (var tool in ToolCatalog.All)
@@ -280,6 +302,80 @@ internal static class Program
             await watchdog.TickAsync();
             Assert(watchdog.GetState("arke").Status == ToolStatus.Running, "Expected clean restart after reset");
             Assert(fakeFallback.RestoredToolIds.Count == 0, "Fallback should not have fired after healthy reset");
+        }
+        finally
+        {
+            Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    private static async Task TestOnDemandAppCleanCloseVsCrashAsync()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"ferrowin_gui_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        var arkeDir = Path.Combine(tempRoot, "Arke");
+        Directory.CreateDirectory(arkeDir);
+        File.WriteAllText(Path.Combine(arkeDir, "arke.exe"), "stub");
+
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+            var cfg = new AppConfig
+            {
+                InstallRoot = tempRoot,
+                WatchdogPolicy = new WatchdogPolicy
+                {
+                    MaxRestarts = 2,
+                    CrashWindowSeconds = 300,
+                    BackoffSeconds = [0, 0],
+                    HealthyUptimeSeconds = 60
+                }
+            };
+
+            var log = new LogService(tempRoot);
+            var fakeProc = new FakeProcessController();
+            var fakeFallback = new FakeFallbackHandler();
+            using var watchdog = new WatchdogService(
+                cfg,
+                log,
+                fakeFallback,
+                fakeProc,
+                clock: () => now,
+                delayAsync: (_, _) => Task.CompletedTask);
+
+            var arke = ToolCatalog.FindById("arke")!;
+            Assert(watchdog.StartTool(arke, monitor: true), "Initial start failed");
+
+            // Simulate clean user exit (ExitCode = 0) -> no restart, no fallback.
+            now = now.AddSeconds(10);
+            fakeProc.Snapshots["arke"] = new ProcessSnapshot([], 0);
+            fakeProc.NextExitCodes["arke"] = 0;
+            await watchdog.TickAsync();
+
+            var cleanState = watchdog.GetState("arke");
+            Assert(cleanState.Status == ToolStatus.InstalledStopped, $"Expected InstalledStopped after clean exit, got {cleanState.Status}");
+            Assert(cleanState.RestartCount == 0, "Clean exit must not increment RestartCount");
+            Assert(fakeFallback.RestoredToolIds.Count == 0, "Clean exit must not trigger fallback");
+
+            // Re-launch and simulate abnormal crashes (ExitCode = -1073741819 / access violation).
+            Assert(watchdog.StartTool(arke, monitor: true), "Re-start failed");
+            for (var i = 1; i <= 2; i++)
+            {
+                now = now.AddSeconds(5);
+                fakeProc.Snapshots["arke"] = new ProcessSnapshot([], 0);
+                fakeProc.NextExitCodes["arke"] = -1073741819;
+                await watchdog.TickAsync();
+                Assert(watchdog.GetState("arke").Status == ToolStatus.Running, $"Expected restart {i} to succeed");
+            }
+
+            // Crash #3 exceeds MaxRestarts=2 -> must fall back to Explorer.
+            now = now.AddSeconds(5);
+            fakeProc.Snapshots["arke"] = new ProcessSnapshot([], 0);
+            fakeProc.NextExitCodes["arke"] = -1073741819;
+            await watchdog.TickAsync();
+
+            Assert(watchdog.GetState("arke").Status == ToolStatus.FallenBackToWindows, "Expected FallenBackToWindows after repeated GUI crashes");
+            Assert(fakeFallback.RestoredToolIds.Contains("arke"), "Expected Windows Explorer fallback to fire for Arke");
         }
         finally
         {
