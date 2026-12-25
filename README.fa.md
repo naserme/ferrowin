@@ -2,6 +2,7 @@
 
 # FerroWin (فرووین)
 
+![Version](https://img.shields.io/badge/Version-v1.1.0-7AA2F7?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
 ![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
@@ -19,7 +20,9 @@
 
 ## ویژگی‌های کلیدی
 
-- **اعمال یکپارچه با یک کلیک:** دانلود مستقیم آخرین نسخه پرتابل `x64` هر ابزار از GitHub Releases رسمی و نصب مرتب در پوشه `D:\software\Installed\<ToolName>` (و ابزارهای خط فرمان در `D:\software\Installed\RustCliBin` همراه با افزودن خودکار به `PATH` کاربر).
+- **بسته کامل آفلاین و آماده اجرا (`tools/` + `manifest.json`):** فقط یک فایل ZIP از بخش [GitHub Releases](https://github.com/naserme/ferrowin/releases) دانلود و اکسترکت کنید و `FerroWin.exe` را اجرا کنید — همه **۲۷ ابزار Rust** از قبل داخل پوشه `tools\` قرار دارند و کاربر می‌تواند بدون هیچ دانلود اولیه‌ای، هر ابزاری را **آنی فعال یا غیرفعال** کند.
+- **بررسی خودکار آپدیت و آپدیت جداگانه هر ابزار:** با کلیک روی **Check Updates**، نسخه دقیق هر ابزار با آخرین Release رسمی گیت‌هاب مقایسه می‌شود. اگر هر ابزار آپدیت جدید داشته باشد برچسب `UPDATE: vOld -> vNew` نمایش داده می‌شود و می‌توانید **فقط همان ابزار را جداگانه آپدیت کنید** (در صورت باز بودن، به صورت خودکار متوقف، آپدیت، در `manifest.json` ثبت و دوباره اجرا می‌شود) یا از **Update All (N)** استفاده کنید.
+- **اعمال یکپارچه با یک کلیک:** در صورت استفاده بدون بسته آفلاین، FerroWin می‌تواند فایل‌های پرتابل `x64` را مستقیماً از گیت‌هاب در `D:\software\Installed\<ToolName>` (و ابزارهای CLI در `RustCliBin` همراه با افزودن خودکار به `PATH` کاربر) نصب کند.
 - **نگهبان هوشمند ضد کرش (Watchdog Supervisor):**
   - نظارت مداوم بر دیمن‌ها (`Smooth`، `Komorebi`، `whkd`، `Ropy`، `Kanata`، `AppSwitcher`) و اپلیکیشن‌های گرافیکی اجراشده (`Arke`، `Argus`، `Oculante`، `RustNotepad`، `Alacritty`، `RustDesk`، `Jiffshot`، `Rust Image Viewer`، `RE:Notepad`، `FerrisPad`، `WezTerm`، `Spacedrive`، `Zed`، `Lapce`).
   - **تشخیص دقیق کرش اپلیکیشن‌های گرافیکی با `ExitCode`:** اگر کاربر خودش برنامه را ببندد (`ExitCode == 0`) نظارت آرام متوقف می‌شود؛ اما اگر برنامه ناگهانی کرش کند (`ExitCode != 0` یا نامشخص) بلافاصله ریستارت و در صورت تکرار به پیش‌فرض ویندوز برگردانده می‌شود.
@@ -153,9 +156,19 @@ dotnet build FerroWin.sln -c Release
 # اجرای تست‌های واحد (تطبیق Regex دارایی‌ها، رفتار کرش و بازیابی Watchdog، تنظیمات و PATH)
 dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
 
-# انتشار نسخه تک‌فایل در مسیر D:\software\Installed\FerroWin
-dotnet publish src\FerroWin\FerroWin.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "D:\software\Installed\FerroWin"
+# ساخت بسته کامل آفلاین (FerroWin.exe + همه ۲۷ ابزار + manifest.json + فایل ZIP انتشار)
+.\scripts\build-bundle.ps1 -Version 1.1.0
 ```
+
+---
+
+## سیاست نسخه‌گذاری (SemVer 2.0.0)
+
+FerroWin به صورت دقیق از استاندارد [Semantic Versioning 2.0.0](https://semver.org/) پیروی می‌کند و تاریخچه تغییرات در [CHANGELOG.md](CHANGELOG.md) ثبت می‌شود:
+
+- **MAJOR (`X.0.0`)** — تغییرات ناسازگار (Breaking) در ساختار تنظیمات، فلگ‌های CLI یا قراردادهای بازیابی.
+- **MINOR (`1.X.0`)** — قابلیت‌های جدید سازگار با قبل (مثل `v1.1.0`: بسته آفلاین ۲۷ابزاری، تشخیص `ExitCode` کرش، آپدیت جداگانه هر ابزار).
+- **PATCH (`1.1.X`)** — رفع باگ‌ها و اصلاحات جزئی بدون تغییر قابلیت‌ها.
 
 ---
 

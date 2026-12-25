@@ -2,6 +2,7 @@
 
 # FerroWin
 
+![Version](https://img.shields.io/badge/Version-v1.1.0-7AA2F7?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
 ![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
@@ -19,7 +20,9 @@ Instead of manually hunting down 27 separate GitHub releases and risking a broke
 
 ## Key Features
 
-- **One-Click Suite Deployment:** Download and install verified portable Windows `x64` builds directly from each project's official GitHub Releases into `D:\software\Installed\<ToolName>` (and CLI utilities into `D:\software\Installed\RustCliBin` with automatic User `PATH` integration).
+- **Offline All-in-One Bundle (`tools/` + `manifest.json`):** Download one portable bundle ZIP from [GitHub Releases](https://github.com/naserme/ferrowin/releases), extract it, and run `FerroWin.exe` — all **27 verified Rust utilities** are already bundled inside `tools\` and ready to enable/disable **instantly with zero initial downloads**.
+- **Per-Tool Update Checker & Selective Live Updates:** Click **Check Updates** to compare every bundled/installed tool's exact version against its official upstream GitHub Release. Tools with newer versions display `UPDATE: vOld -> vNew`, letting you update **one tool individually** (stopping/restarting it automatically if running and keeping `tools\manifest.json` synced) or click **Update All (N)**.
+- **One-Click Suite Deployment:** Enable or disable any tool freely without redownloading. For source installs without a bundle, FerroWin can still download portable Windows `x64` builds straight into `D:\software\Installed\<ToolName>` (and CLI utilities into `RustCliBin` with automatic User `PATH` integration).
 - **Crash-Resilient Watchdog Supervisor:**
   - Monitors running daemons (`Smooth`, `Komorebi`, `whkd`, `Ropy`, `Kanata`, `AppSwitcher`) and launched GUI apps (`Arke`, `Argus`, `Oculante`, `RustNotepad`, `Alacritty`, `RustDesk`, `Jiffshot`, `Rust Image Viewer`, `RE:Notepad`, `FerrisPad`, `WezTerm`, `Spacedrive`, `Zed`, `Lapce`).
   - **Exit-code crash detection for GUI apps:** Clean user exits (`ExitCode == 0`) stop monitoring quietly; abnormal crashes (`ExitCode != 0` or unknown exit) trigger automatic restart and fallback recovery.
@@ -154,9 +157,19 @@ dotnet build FerroWin.sln -c Release
 # Run automated unit tests (catalog matchers, watchdog crash escalation, config, PATH)
 dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
 
-# Publish single-file executable to D:\software\Installed\FerroWin
-dotnet publish src\FerroWin\FerroWin.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "D:\software\Installed\FerroWin"
+# Build complete offline all-in-one bundle (FerroWin.exe + all 27 tools + manifest.json + release ZIP)
+.\scripts\build-bundle.ps1 -Version 1.1.0
 ```
+
+---
+
+## Versioning Policy (SemVer 2.0.0)
+
+FerroWin strictly follows [Semantic Versioning 2.0.0](https://semver.org/) and tracks every release in [CHANGELOG.md](CHANGELOG.md):
+
+- **MAJOR (`X.0.0`)** — Breaking changes to config schema, CLI flags, or recovery contracts.
+- **MINOR (`1.X.0`)** — Backwards-compatible new features (e.g., `v1.1.0`: 27-tool offline bundle, GUI crash exit detection, per-tool update checker).
+- **PATCH (`1.1.X`)** — Backwards-compatible bug fixes or asset-filter adjustments.
 
 ---
 
