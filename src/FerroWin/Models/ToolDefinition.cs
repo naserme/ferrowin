@@ -30,6 +30,7 @@ public enum FallbackStrategy
     LaunchTaskManager,
     LaunchPhotos,
     LaunchNotepad,
+    LaunchSnippingTool,
     LaunchTerminal,
     LaunchRemoteDesktop,
     None

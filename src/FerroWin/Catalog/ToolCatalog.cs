@@ -16,7 +16,7 @@ public static class ToolCatalog
     [
         "arm64", "aarch64", "i686", "armv7", "loongarch", "powerpc", "riscv",
         "setup", ".msi", ".deb", ".rpm", ".dmg", ".tar.gz", ".tar.xz",
-        ".sha256", ".minisig", ".sigstore", ".pdb", ".sum", "checksum",
+        ".sha256", ".minisig", ".sigstore", ".pdb", ".sum", ".sig", "-symbols", "checksum",
         "linux", "darwin", "macos", "apple", "android", "freebsd", "netbsd", "gnu"
     ];
 
@@ -119,6 +119,26 @@ public static class ToolCatalog
             EstimatedRamMb = 8,
             IsRecommended = false,
             IsMinimal = false
+        },
+        new()
+        {
+            Id = "appswitcher",
+            Name = "AppSwitcher",
+            ReplacesWindowsTool = "Touchpad Alt+Tab Switcher",
+            Description = "Native Rust Direct2D app switcher tuned for Windows 11 three-finger precision touchpad gestures.",
+            Category = ToolCategory.ShellAndDaemon,
+            Mode = ToolMode.Daemon,
+            GitHubRepo = "vyom027/AppSwitcher",
+            FolderName = "AppSwitcher",
+            ExeName = "AppSwitcher.exe",
+            ProcessName = "AppSwitcher",
+            AssetRegex = @"^AppSwitcher-Rust-.*-win-x64\.exe$",
+            Fallback = FallbackStrategy.StopOnly,
+            FallbackSummary = "Stops AppSwitcher cleanly so native Windows Alt+Tab switcher resumes.",
+            EstimatedRamMb = 12,
+            IsRecommended = false,
+            IsMinimal = false,
+            RequiresSingleExeInFolder = true
         },
 
         // === Category 2: Core GUI App Replacements ===
@@ -241,6 +261,162 @@ public static class ToolCatalog
             IsMinimal = false,
             RequiresSingleExeInFolder = true
         },
+        new()
+        {
+            Id = "jiffshot",
+            Name = "Jiffshot",
+            ReplacesWindowsTool = "Snipping Tool (Screenshot & Screen Recording)",
+            Description = "Native pure-Rust screen capture, screen recording, and non-destructive annotation utility.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "Devolutions/jiffshot",
+            FolderName = "Jiffshot",
+            ExeName = "jiffshot.exe",
+            ProcessName = "jiffshot",
+            AssetRegex = @"^Devolutions\.Jiffshot-windows-x64-[0-9.]+\.zip$",
+            Fallback = FallbackStrategy.LaunchSnippingTool,
+            FallbackSummary = "Launches native Windows Snipping Tool (SnippingTool.exe / ms-screenclip:).",
+            EstimatedRamMb = 30,
+            IsRecommended = true,
+            IsMinimal = false
+        },
+        new()
+        {
+            Id = "rust-image-viewer",
+            Name = "Rust Image Viewer",
+            ReplacesWindowsTool = "Windows Photos (Image & Video Viewer)",
+            Description = "Fast, borderless Windows image and hardware-accelerated video viewer built in Rust.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "Cosmokud/rust-image-viewer",
+            FolderName = "RustImageViewer",
+            ExeName = "rust-image-viewer.exe",
+            ProcessName = "rust-image-viewer",
+            AssetRegex = @"^rust-image-viewer\.exe$",
+            Fallback = FallbackStrategy.LaunchPhotos,
+            FallbackSummary = "Opens native Windows Photos (ms-photos:).",
+            EstimatedRamMb = 35,
+            IsRecommended = false,
+            IsMinimal = false,
+            RequiresSingleExeInFolder = true
+        },
+        new()
+        {
+            Id = "renotepad",
+            Name = "RE:Notepad",
+            ReplacesWindowsTool = "Windows 11 Notepad (No Copilot/Telemetry)",
+            Description = "Classic Windows Notepad rebuilt in Rust with dark mode, tabs, split views, and zero telemetry.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "nikkoxgonzales/RENotepad",
+            FolderName = "RENotepad",
+            ExeName = "RENotepad.exe",
+            ProcessName = "RENotepad",
+            AssetRegex = @"^RENotepad-.*-portable\.zip$",
+            Fallback = FallbackStrategy.LaunchNotepad,
+            FallbackSummary = "Launches native Windows Notepad (notepad.exe).",
+            EstimatedRamMb = 15,
+            IsRecommended = false,
+            IsMinimal = false
+        },
+        new()
+        {
+            Id = "ferrispad",
+            Name = "FerrisPad",
+            ReplacesWindowsTool = "Windows Notepad (<3 MB RAM egui Editor)",
+            Description = "Ultra-light egui text editor in Rust with under 3 MB idle RAM, syntax highlighting, and log streaming.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "fedro86/ferrispad",
+            FolderName = "FerrisPad",
+            ExeName = "FerrisPad.exe",
+            ProcessName = "FerrisPad",
+            AssetRegex = @"^FerrisPad-.*-windows-x64\.exe$",
+            Fallback = FallbackStrategy.LaunchNotepad,
+            FallbackSummary = "Launches native Windows Notepad (notepad.exe).",
+            EstimatedRamMb = 3,
+            IsRecommended = false,
+            IsMinimal = false,
+            RequiresSingleExeInFolder = true
+        },
+        new()
+        {
+            Id = "wezterm",
+            Name = "WezTerm",
+            ReplacesWindowsTool = "Windows Terminal / Multiplexer",
+            Description = "GPU-accelerated Rust terminal emulator and built-in multiplexer with Lua configuration.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "wezterm/wezterm",
+            FolderName = "WezTerm",
+            ExeName = "wezterm-gui.exe",
+            ProcessName = "wezterm-gui",
+            AssetRegex = @"^WezTerm-windows-.*\.zip$",
+            CompanionExePatterns = ["wezterm.exe", "wezterm-mux-server.exe"],
+            Fallback = FallbackStrategy.LaunchTerminal,
+            FallbackSummary = "Launches Windows Terminal (wt.exe) or PowerShell.",
+            EstimatedRamMb = 65,
+            IsRecommended = false,
+            IsMinimal = false
+        },
+        new()
+        {
+            Id = "spacedrive",
+            Name = "Spacedrive",
+            ReplacesWindowsTool = "File Explorer (Distributed Filesystem)",
+            Description = "Cross-platform file manager powered by a virtual distributed filesystem written in Rust.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "spacedriveapp/spacedrive",
+            FolderName = "Spacedrive",
+            ExeName = "Spacedrive.exe",
+            ProcessName = "Spacedrive",
+            AssetRegex = @"^Spacedrive-.*-windows-x86_64\.zip$",
+            Fallback = FallbackStrategy.LaunchExplorer,
+            FallbackSummary = "Launches native Windows File Explorer (explorer.exe).",
+            EstimatedRamMb = 85,
+            IsRecommended = false,
+            IsMinimal = false
+        },
+        new()
+        {
+            Id = "zed",
+            Name = "Zed",
+            ReplacesWindowsTool = "Notepad / Code Editor (GPU-Accelerated)",
+            Description = "High-performance GPU-accelerated code and text editor written in Rust (GPUI).",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "zed-industries/zed",
+            FolderName = "Zed",
+            ExeName = "Zed.exe",
+            ProcessName = "Zed",
+            AssetRegex = @"^Zed-x86_64\.exe$",
+            Fallback = FallbackStrategy.LaunchNotepad,
+            FallbackSummary = "Launches native Windows Notepad (notepad.exe).",
+            EstimatedRamMb = 90,
+            IsRecommended = false,
+            IsMinimal = false,
+            RequiresSingleExeInFolder = true
+        },
+        new()
+        {
+            Id = "lapce",
+            Name = "Lapce",
+            ReplacesWindowsTool = "Notepad / Code Editor",
+            Description = "Lightning-fast native Rust code editor with modal editing and built-in terminal.",
+            Category = ToolCategory.GuiReplacement,
+            Mode = ToolMode.OnDemandApp,
+            GitHubRepo = "lapce/lapce",
+            FolderName = "Lapce",
+            ExeName = "lapce.exe",
+            ProcessName = "lapce",
+            AssetRegex = @"^Lapce-windows-portable\.zip$",
+            Fallback = FallbackStrategy.LaunchNotepad,
+            FallbackSummary = "Launches native Windows Notepad (notepad.exe).",
+            EstimatedRamMb = 70,
+            IsRecommended = false,
+            IsMinimal = false
+        },
 
         // === Category 3: Fast Rust CLI Replacements ===
         new()
@@ -355,6 +531,25 @@ public static class ToolCatalog
             FallbackSummary = "CLI utility; Windows built-in zip extraction remains untouched.",
             EstimatedRamMb = 0,
             IsRecommended = false,
+            IsMinimal = false
+        },
+        new()
+        {
+            Id = "nushell",
+            Name = "Nushell (nu)",
+            ReplacesWindowsTool = "CMD / PowerShell Shell",
+            Description = "Modern structured data shell written in Rust with typed pipelines and fast startup.",
+            Category = ToolCategory.CliUtility,
+            Mode = ToolMode.CliUtility,
+            GitHubRepo = "nushell/nushell",
+            FolderName = "RustCliBin",
+            ExeName = "nu.exe",
+            ProcessName = "nu",
+            AssetRegex = @"^nu-.*-x86_64-pc-windows-msvc\.zip$",
+            Fallback = FallbackStrategy.None,
+            FallbackSummary = "CLI shell; Windows PowerShell and CMD remain untouched.",
+            EstimatedRamMb = 0,
+            IsRecommended = true,
             IsMinimal = false
         }
     ];
