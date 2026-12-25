@@ -4,13 +4,13 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
-![Ecosystem](https://img.shields.io/badge/Suite-17%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
+![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
 ![No WebView2](https://img.shields.io/badge/UI-Zero%20WebView2%20%2F%20Electron-22C55E?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/NuGet%20Deps-0-3B82F6?style=flat-square)
 
-**FerroWin** is a single, lightweight Windows 11 desktop orchestrator and **crash-resilient watchdog** that installs, launches, monitors, and safely manages **17 open-source Rust alternatives** to built-in Windows utilities from one dark-mode dashboard and System Tray icon.
+**FerroWin** is a single, lightweight Windows 11 desktop orchestrator and **crash-resilient watchdog** that installs, launches, monitors, and safely manages **27 open-source Rust alternatives** to built-in Windows utilities from one dark-mode dashboard and System Tray icon.
 
-Instead of manually hunting down 17 separate GitHub releases and risking a broken desktop if one crashes, **FerroWin** applies your chosen suite with one click, tracks live RAM usage against Windows' native shell, automatically restarts crashed tools with exponential backoff, and **falls back cleanly to the native Windows tool** whenever a tool keeps crashing.
+Instead of manually hunting down 27 separate GitHub releases and risking a broken desktop if one crashes, **FerroWin** applies your chosen suite with one click, tracks live RAM usage against Windows' native shell, automatically restarts crashed tools with exponential backoff, and **falls back cleanly to the native Windows tool** whenever a tool keeps crashing.
 
 > **Why is FerroWin built with native .NET 8 WPF instead of Electron/WebView2?**  
 > FerroWin itself uses zero browser engines and zero third-party NuGet packages — it stays tiny, compiles cleanly on any machine with the .NET 8 SDK, and focuses purely on orchestrating and supervising the native **Rust** desktop tools.
@@ -21,7 +21,8 @@ Instead of manually hunting down 17 separate GitHub releases and risking a broke
 
 - **One-Click Suite Deployment:** Download and install verified portable Windows `x64` builds directly from each project's official GitHub Releases into `D:\software\Installed\<ToolName>` (and CLI utilities into `D:\software\Installed\RustCliBin` with automatic User `PATH` integration).
 - **Crash-Resilient Watchdog Supervisor:**
-  - Monitors running daemons (`Smooth`, `Komorebi`, `whkd`, `Ropy`, `Kanata`) and launched GUI apps (`Arke`, `Argus`, `Oculante`, `RustNotepad`, `Alacritty`, `RustDesk`).
+  - Monitors running daemons (`Smooth`, `Komorebi`, `whkd`, `Ropy`, `Kanata`, `AppSwitcher`) and launched GUI apps (`Arke`, `Argus`, `Oculante`, `RustNotepad`, `Alacritty`, `RustDesk`, `Jiffshot`, `Rust Image Viewer`, `RE:Notepad`, `FerrisPad`, `WezTerm`, `Spacedrive`, `Zed`, `Lapce`).
+  - **Exit-code crash detection for GUI apps:** Clean user exits (`ExitCode == 0`) stop monitoring quietly; abnormal crashes (`ExitCode != 0` or unknown exit) trigger automatic restart and fallback recovery.
   - **Auto-adopts** already-running tools (such as an existing `smooth.exe` process) instead of spawning duplicates.
   - Restarts unexpected exits with sliding-window backoff (**max 3 restarts within 5 minutes**, backoff `2s -> 5s -> 10s`).
   - Resets crash history automatically after **60 seconds** of healthy uptime.
@@ -29,7 +30,7 @@ Instead of manually hunting down 17 separate GitHub releases and risking a broke
 - **Emergency Restore All (One Click or Headless CLI):** Immediately stops all managed Rust shells/daemons, executes `smooth.exe --restore` if present, guarantees `explorer.exe` is running, and calls Win32 `ShowWindow` on `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`.
 - **Live RAM Telemetry:** Real-time header readout comparing active RAM consumed by the managed Rust suite vs. Windows' native shell processes (`explorer`, `StartMenuExperienceHost`, `ShellHost`, `SearchHost`, `TextInputHost`, `ShellExperienceHost`, `SearchIndexer`, `WidgetService`).
 - **Preset Profiles:** Switch cleanly between `Recommended`, `Minimal`, and `Full` toolsets.
-- **Safe Asset Filtering:** Strict regex + token exclusion guarantees only portable Windows `x64` binaries are downloaded (never `arm64`, `i686`, `.msi`, `-setup.exe`, `.sha256`, `.minisig`, or `.pdb`).
+- **Safe Asset Filtering:** Strict regex + token exclusion guarantees only portable Windows `x64` binaries are downloaded (never `arm64`, `i686`, `.msi`, `-setup.exe`, `-symbols.zip`, `.sig`, `.sha256`, `.minisig`, or `.pdb`).
 - **System Tray Integration:** Closing the dashboard minimizes FerroWin to the System Tray so crash supervision remains active 24/7.
 - **Safe Kanata Defaults:** Automatically generates a non-destructive pass-through `kanata.kbd` config on install so launching Kanata never breaks normal typing.
 
@@ -56,7 +57,7 @@ flowchart TD
 
 ---
 
-## Included Rust Projects (17 Verified Tools)
+## Included Rust Projects (27 Verified Tools)
 
 All binaries are fetched straight from their **official upstream GitHub Releases**. Full credit belongs to each project's authors and contributors.
 
@@ -69,28 +70,38 @@ All binaries are fetched straight from their **official upstream GitHub Releases
 | 3 | **whkd** | [LGUG2Z/whkd](https://github.com/LGUG2Z/whkd) | Global Hotkeys / PowerToys Shortcuts | ~6 MB | Stops cleanly; native Windows shortcuts resume. |
 | 4 | **Ropy** | [weihyo/ropy](https://github.com/weihyo/ropy) | Clipboard History (`Win+V`) | ~20 MB | Stops cleanly; native Windows `Win+V` resumes. |
 | 5 | **Kanata** | [jtroo/kanata](https://github.com/jtroo/kanata) | PowerToys Keyboard Manager / Key Remapper | ~8 MB | Stops cleanly; Windows immediately restores the default keyboard layout. |
+| 6 | **AppSwitcher** | [vyom027/AppSwitcher](https://github.com/vyom027/AppSwitcher) | Touchpad Alt+Tab Switcher | ~12 MB | Stops cleanly; native Windows Alt+Tab switcher resumes. |
 
 ### 2. Core GUI App Replacements (`OnDemandApp` — monitored while open)
 
 | # | Project | Upstream Repo | Replaces in Windows | Est. Active RAM | Crash Fallback Behavior |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| 6 | **Arke** | [Koimsurai/Arke](https://github.com/Koimsurai/Arke) | File Explorer | ~20 MB | Launches native `explorer.exe`. *(Official downloads only via GitHub Releases / Scoop).* |
-| 7 | **Argus** | [Ray-lea/Argus](https://github.com/Ray-lea/Argus) | Task Manager & Resource Monitor | ~45 MB | Launches native `taskmgr.exe` and checks/clears IFEO interception if elevated. |
-| 8 | **Oculante** | [woelper/oculante](https://github.com/woelper/oculante) | Windows Photos | ~35 MB | Opens native Windows Photos (`ms-photos:`). |
-| 9 | **RustNotepad** | [natebru/RustNotepad](https://github.com/natebru/RustNotepad) | Windows Notepad | ~12 MB | Launches native `notepad.exe`. |
-| 10 | **Alacritty** | [alacritty/alacritty](https://github.com/alacritty/alacritty) | Windows Terminal / Console | ~55 MB | Launches `wt.exe` (or `powershell.exe` fallback). |
-| 11 | **RustDesk** | [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | Remote Desktop (`mstsc.exe`) | ~50 MB | Launches native `mstsc.exe`. |
+| 7 | **Arke** | [Koimsurai/Arke](https://github.com/Koimsurai/Arke) | File Explorer | ~20 MB | Launches native `explorer.exe`. *(Official downloads only via GitHub Releases / Scoop).* |
+| 8 | **Argus** | [Ray-lea/Argus](https://github.com/Ray-lea/Argus) | Task Manager & Resource Monitor | ~45 MB | Launches native `taskmgr.exe` and checks/clears IFEO interception if elevated. |
+| 9 | **Oculante** | [woelper/oculante](https://github.com/woelper/oculante) | Windows Photos | ~35 MB | Opens native Windows Photos (`ms-photos:`). |
+| 10 | **RustNotepad** | [natebru/RustNotepad](https://github.com/natebru/RustNotepad) | Windows Notepad | ~12 MB | Launches native `notepad.exe`. |
+| 11 | **Alacritty** | [alacritty/alacritty](https://github.com/alacritty/alacritty) | Windows Terminal / Console | ~55 MB | Launches `wt.exe` (or `powershell.exe` fallback). |
+| 12 | **RustDesk** | [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | Remote Desktop (`mstsc.exe`) | ~50 MB | Launches native `mstsc.exe`. |
+| 13 | **Jiffshot** | [Devolutions/jiffshot](https://github.com/Devolutions/jiffshot) | Snipping Tool (Capture & Recording) | ~30 MB | Launches native `SnippingTool.exe` / `ms-screenclip:`. |
+| 14 | **Rust Image Viewer** | [Cosmokud/rust-image-viewer](https://github.com/Cosmokud/rust-image-viewer) | Windows Photos (Image & Video) | ~35 MB | Opens native Windows Photos (`ms-photos:`). |
+| 15 | **RE:Notepad** | [nikkoxgonzales/RENotepad](https://github.com/nikkoxgonzales/RENotepad) | Windows 11 Notepad (No Copilot) | ~15 MB | Launches native `notepad.exe`. |
+| 16 | **FerrisPad** | [fedro86/ferrispad](https://github.com/fedro86/ferrispad) | Windows Notepad (<3 MB egui Editor) | ~3 MB | Launches native `notepad.exe`. |
+| 17 | **WezTerm** | [wezterm/wezterm](https://github.com/wezterm/wezterm) | Windows Terminal / Multiplexer | ~65 MB | Launches `wt.exe` (or `powershell.exe` fallback). |
+| 18 | **Spacedrive** | [spacedriveapp/spacedrive](https://github.com/spacedriveapp/spacedrive) | File Explorer (Distributed FS) | ~85 MB | Launches native `explorer.exe`. |
+| 19 | **Zed** | [zed-industries/zed](https://github.com/zed-industries/zed) | Notepad / GPU Code Editor | ~90 MB | Launches native `notepad.exe`. |
+| 20 | **Lapce** | [lapce/lapce](https://github.com/lapce/lapce) | Notepad / Code Editor | ~70 MB | Launches native `notepad.exe`. |
 
 ### 3. Fast Rust CLI Replacements (`CliUtility` — installed to `RustCliBin` & added to User `PATH`)
 
 | # | Project | Upstream Repo | Replaces in Windows | Idle RAM | Notes |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| 12 | **ripgrep (`rg`)** | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `findstr` / Slow text search | 0 MB | Blazing-fast recursive regex search. |
-| 13 | **fd** | [sharkdp/fd](https://github.com/sharkdp/fd) | `dir /s` / Slow file search | 0 MB | Fast, user-friendly file finder. |
-| 14 | **bottom (`btm`)** | [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | CLI System Monitor | 0 MB | Interactive terminal resource monitor. |
-| 15 | **dust** | [bootandy/dust](https://github.com/bootandy/dust) | Disk Usage / TreeSize CLI | 0 MB | Intuitive disk usage tree viewer. |
-| 16 | **dua** | [Byron/dua-cli](https://github.com/Byron/dua-cli) | Storage Sense / Disk Analyzer TUI | 0 MB | Parallelized disk analyzer & safe cleanup. |
-| 17 | **ouch** | [ouch-org/ouch](https://github.com/ouch-org/ouch) | Windows Extract All / Zip CLI | 0 MB | Unified compress/decompress for zip, tar, 7z, zstd. |
+| 21 | **ripgrep (`rg`)** | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `findstr` / Slow text search | 0 MB | Blazing-fast recursive regex search. |
+| 22 | **fd** | [sharkdp/fd](https://github.com/sharkdp/fd) | `dir /s` / Slow file search | 0 MB | Fast, user-friendly file finder. |
+| 23 | **bottom (`btm`)** | [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | CLI System Monitor | 0 MB | Interactive terminal resource monitor. |
+| 24 | **dust** | [bootandy/dust](https://github.com/bootandy/dust) | Disk Usage / TreeSize CLI | 0 MB | Intuitive disk usage tree viewer. |
+| 25 | **dua** | [Byron/dua-cli](https://github.com/Byron/dua-cli) | Storage Sense / Disk Analyzer TUI | 0 MB | Parallelized disk analyzer & safe cleanup. |
+| 26 | **ouch** | [ouch-org/ouch](https://github.com/ouch-org/ouch) | Windows Extract All / Zip CLI | 0 MB | Unified compress/decompress for zip, tar, 7z, zstd. |
+| 27 | **Nushell (`nu`)** | [nushell/nushell](https://github.com/nushell/nushell) | CMD / PowerShell Shell | 0 MB | Structured data shell with typed pipelines. |
 
 ---
 
@@ -98,9 +109,9 @@ All binaries are fetched straight from their **official upstream GitHub Releases
 
 | Preset | Included Tools | Best For |
 | :--- | :--- | :--- |
-| **Recommended** *(default)* | Smooth, Arke, Argus, Oculante, RustNotepad, ripgrep, fd, dust | Best balance of speed, low RAM, and everyday Windows stability. |
+| **Recommended** *(default)* | Smooth, Arke, Argus, Oculante, RustNotepad, Jiffshot, ripgrep, fd, dust, Nushell | Best balance of speed, low RAM, and everyday Windows stability. |
 | **Minimal** | Smooth, Argus, RustNotepad | Ultra-lightweight core replacement with minimal footprint. |
-| **Full** | All 17 tools | Power users who want tiling WM, key remapping, remote desktop, and full CLI suite. |
+| **Full** | All 27 tools | Power users who want tiling WM, key remapping, remote desktop, code editors, and full CLI suite. |
 
 ---
 
@@ -116,7 +127,7 @@ D:\software\Installed\FerroWin\FerroWin.exe --minimized
 # Emergency headless recovery: stop all Rust daemons and restore native Windows taskbar/explorer
 D:\software\Installed\FerroWin\FerroWin.exe --restore-all
 
-# Export JSON status snapshot of all 17 tools to %LOCALAPPDATA%\FerroWin\status.json
+# Export JSON status snapshot of all 27 tools to %LOCALAPPDATA%\FerroWin\status.json
 D:\software\Installed\FerroWin\FerroWin.exe --status
 ```
 

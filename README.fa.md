@@ -4,11 +4,11 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
-![Ecosystem](https://img.shields.io/badge/Suite-17%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
+![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
 ![No WebView2](https://img.shields.io/badge/UI-Zero%20WebView2%20%2F%20Electron-22C55E?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/NuGet%20Deps-0-3B82F6?style=flat-square)
 
-**FerroWin** یک اپلیکیشن یکپارچه، سبک و مقاوم در برابر کرش برای **ویندوز ۱۱** است که به شما اجازه می‌دهد **۱۷ ابزار متن‌باز ساخته‌شده با زبان Rust** (جایگزین ابزارهای اصلی و سنگین ویندوز) را فقط از طریق **یک برنامه** نصب، اجرا، مانیتور و مدیریت کنید.
+**FerroWin** یک اپلیکیشن یکپارچه، سبک و مقاوم در برابر کرش برای **ویندوز ۱۱** است که به شما اجازه می‌دهد **۲۷ ابزار متن‌باز ساخته‌شده با زبان Rust** (جایگزین ابزارهای اصلی و سنگین ویندوز) را فقط از طریق **یک برنامه** نصب، اجرا، مانیتور و مدیریت کنید.
 
 به جای اینکه تک‌تک این ابزارها را دستی از گیت‌هاب دانلود کنید و نگران کرش کردن تسک‌بار یا فایل‌منیجر باشید، **FerroWin** کل مجموعه را در مسیر `D:\software\Installed` مدیریت می‌کند، رم مصرفی آن‌ها را به صورت زنده با شل ویندوز مقایسه می‌کند، در صورت کرش هر ابزار به صورت هوشمند آن را **ریستارت** می‌کند و اگر باز هم کرش کرد، **به صورت خودکار به ابزار اصلی ویندوز برمی‌گردد**.
 
@@ -21,7 +21,8 @@
 
 - **اعمال یکپارچه با یک کلیک:** دانلود مستقیم آخرین نسخه پرتابل `x64` هر ابزار از GitHub Releases رسمی و نصب مرتب در پوشه `D:\software\Installed\<ToolName>` (و ابزارهای خط فرمان در `D:\software\Installed\RustCliBin` همراه با افزودن خودکار به `PATH` کاربر).
 - **نگهبان هوشمند ضد کرش (Watchdog Supervisor):**
-  - نظارت مداوم بر دیمن‌ها (`Smooth`، `Komorebi`، `whkd`، `Ropy`، `Kanata`) و اپلیکیشن‌های گرافیکی اجراشده (`Arke`، `Argus`، `Oculante`، `RustNotepad`، `Alacritty`، `RustDesk`).
+  - نظارت مداوم بر دیمن‌ها (`Smooth`، `Komorebi`، `whkd`، `Ropy`، `Kanata`، `AppSwitcher`) و اپلیکیشن‌های گرافیکی اجراشده (`Arke`، `Argus`، `Oculante`، `RustNotepad`، `Alacritty`، `RustDesk`، `Jiffshot`، `Rust Image Viewer`، `RE:Notepad`، `FerrisPad`، `WezTerm`، `Spacedrive`، `Zed`، `Lapce`).
+  - **تشخیص دقیق کرش اپلیکیشن‌های گرافیکی با `ExitCode`:** اگر کاربر خودش برنامه را ببندد (`ExitCode == 0`) نظارت آرام متوقف می‌شود؛ اما اگر برنامه ناگهانی کرش کند (`ExitCode != 0` یا نامشخص) بلافاصله ریستارت و در صورت تکرار به پیش‌فرض ویندوز برگردانده می‌شود.
   - **شناسایی خودکار** ابزارهایی که از قبل اجرا شده‌اند (مثل `smooth.exe`) بدون ایجاد نسخه تکراری.
   - ریستارت خودکار با تأخیر افزایشی (**حداکثر ۳ بار ریستارت در بازه ۵ دقیقه** با تأخیرهای `2s -> 5s -> 10s`).
   - پاک شدن سابقه کرش‌ها پس از **۶۰ ثانیه** کارکرد سالم.
@@ -29,7 +30,7 @@
 - **بازگشت اضطراری (Emergency Restore All):** چه از داخل داشبورد، چه از منوی System Tray و چه از خط فرمان (`--restore-all`)، با یک کلیک همه ابزارهای Rust متوقف می‌شوند، دستور `smooth.exe --restore` اجرا می‌شود و از نمایش تسک‌بار اصلی ویندوز (`Shell_TrayWnd` و `Shell_SecondaryTrayWnd`) و فعال بودن `explorer.exe` اطمینان حاصل می‌شود.
 - **نمایش زنده مصرف رم:** مقایسه لحظه‌ای رم مجموعه Rust با فرآیندهای اصلی شل ویندوز (`explorer`، `StartMenuExperienceHost`، `ShellHost`، `SearchHost`، `TextInputHost`، `ShellExperienceHost`، `SearchIndexer` و `WidgetService`).
 - **پروفایل‌های آماده (Presets):** سه پروفایل `Recommended`، `Minimal` و `Full`.
-- **فیلتر امن فایل‌های دانلودی:** فقط فایل‌های پرتابل رسمی `x64` ویندوز انتخاب می‌شوند و از دانلود فایل‌های `arm64`، `i686`، `.msi`، `-setup.exe`، `.sha256`، `.minisig` و `.pdb` جلوگیری می‌شود.
+- **فیلتر امن فایل‌های دانلودی:** فقط فایل‌های پرتابل رسمی `x64` ویندوز انتخاب می‌شوند و از دانلود فایل‌های `arm64`، `i686`، `.msi`، `-setup.exe`، `-symbols.zip`، `.sig`، `.sha256`، `.minisig` و `.pdb` جلوگیری می‌شود.
 - **System Tray:** با بستن پنجره، برنامه بسته نمی‌شود و به کنار ساعت (System Tray) می‌رود تا نظارت ضد کرش همیشه فعال بماند.
 - **تنظیمات امن پیش‌فرض برای Kanata:** ساخت خودکار فایل `kanata.kbd` بی‌خطر (Pass-through) تا در اولین اجرا تایپ عادی کیبورد دچار مشکل نشود.
 
@@ -56,7 +57,7 @@ flowchart TD
 
 ---
 
-## فهرست کامل ۱۷ پروژه Rust معرفی‌شده و پشتیبانی‌شده
+## فهرست کامل ۲۷ پروژه Rust معرفی‌شده و پشتیبانی‌شده
 
 تمامی ابزارها مستقیماً از مخازن **رسمی گیت‌هاب** سازندگانشان دریافت می‌شوند.
 
@@ -69,28 +70,38 @@ flowchart TD
 | ۳ | **whkd** | [LGUG2Z/whkd](https://github.com/LGUG2Z/whkd) | شورتکات‌های سراسری / PowerToys Shortcuts | ~6 MB | توقف تمیز فرآیند و فعال ماندن شورتکات‌های اصلی ویندوز. |
 | ۴ | **Ropy** | [weihyo/ropy](https://github.com/weihyo/ropy) | تاریخچه کلیپ‌بورد (`Win+V`) | ~20 MB | توقف تمیز و بازگشت `Win+V` بومی ویندوز. |
 | ۵ | **Kanata** | [jtroo/kanata](https://github.com/jtroo/kanata) | PowerToys Keyboard Manager | ~8 MB | توقف فرآیند و بازگشت فوری کیبورد به چیدمان پیش‌فرض ویندوز. |
+| ۶ | **AppSwitcher** | [vyom027/AppSwitcher](https://github.com/vyom027/AppSwitcher) | سوئیچر Alt+Tab تاچ‌پد | ~12 MB | توقف تمیز و فعال شدن سوئیچر اصلی Alt+Tab ویندوز. |
 
 ### ۲. جایگزین اپلیکیشن‌های گرافیکی (`OnDemandApp` — تحت نظارت هنگام باز بودن)
 
 | ردیف | نام پروژه | مخزن گیت‌هاب | جایگزین در ویندوز | رم تقریبی | رفتار هنگام کرش (Fallback) |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| ۶ | **Arke** | [Koimsurai/Arke](https://github.com/Koimsurai/Arke) | فایل اکسپلورر (`File Explorer`) | ~20 MB | اجرای `explorer.exe` اصلی ویندوز. *(دانلود فقط از GitHub Releases رسمی / Scoop).* |
-| ۷ | **Argus** | [Ray-lea/Argus](https://github.com/Ray-lea/Argus) | تسک منیجر و مانیتور منابع | ~45 MB | اجرای `taskmgr.exe` اصلی و بررسی/هشدار کلید رجیستری IFEO. |
-| ۸ | **Oculante** | [woelper/oculante](https://github.com/woelper/oculante) | نمایشگر عکس (`Windows Photos`) | ~35 MB | باز کردن اپلیکیشن `ms-photos:` ویندوز. |
-| ۹ | **RustNotepad** | [natebru/RustNotepad](https://github.com/natebru/RustNotepad) | دفترچه یادداشت (`Notepad`) | ~12 MB | اجرای `notepad.exe` اصلی ویندوز. |
-| ۱۰ | **Alacritty** | [alacritty/alacritty](https://github.com/alacritty/alacritty) | ترمینال ویندوز (`Windows Terminal`) | ~55 MB | اجرای `wt.exe` (یا `powershell.exe` در صورت نبود `wt`). |
-| ۱۱ | **RustDesk** | [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | ریموت دسکتاپ (`mstsc.exe`) | ~50 MB | اجرای `mstsc.exe` اصلی ویندوز. |
+| ۷ | **Arke** | [Koimsurai/Arke](https://github.com/Koimsurai/Arke) | فایل اکسپلورر (`File Explorer`) | ~20 MB | اجرای `explorer.exe` اصلی ویندوز. *(دانلود فقط از GitHub Releases رسمی / Scoop).* |
+| ۸ | **Argus** | [Ray-lea/Argus](https://github.com/Ray-lea/Argus) | تسک منیجر و مانیتور منابع | ~45 MB | اجرای `taskmgr.exe` اصلی و بررسی/هشدار کلید رجیستری IFEO. |
+| ۹ | **Oculante** | [woelper/oculante](https://github.com/woelper/oculante) | نمایشگر عکس (`Windows Photos`) | ~35 MB | باز کردن اپلیکیشن `ms-photos:` ویندوز. |
+| ۱۰ | **RustNotepad** | [natebru/RustNotepad](https://github.com/natebru/RustNotepad) | دفترچه یادداشت (`Notepad`) | ~12 MB | اجرای `notepad.exe` اصلی ویندوز. |
+| ۱۱ | **Alacritty** | [alacritty/alacritty](https://github.com/alacritty/alacritty) | ترمینال ویندوز (`Windows Terminal`) | ~55 MB | اجرای `wt.exe` (یا `powershell.exe` در صورت نبود `wt`). |
+| ۱۲ | **RustDesk** | [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | ریموت دسکتاپ (`mstsc.exe`) | ~50 MB | اجرای `mstsc.exe` اصلی ویندوز. |
+| ۱۳ | **Jiffshot** | [Devolutions/jiffshot](https://github.com/Devolutions/jiffshot) | ابزار اسکرین‌شات (`Snipping Tool`) | ~30 MB | اجرای `SnippingTool.exe` / `ms-screenclip:` ویندوز. |
+| ۱۴ | **Rust Image Viewer** | [Cosmokud/rust-image-viewer](https://github.com/Cosmokud/rust-image-viewer) | نمایشگر عکس و ویدیو (`Photos`) | ~35 MB | باز کردن اپلیکیشن `ms-photos:` ویندوز. |
+| ۱۵ | **RE:Notepad** | [nikkoxgonzales/RENotepad](https://github.com/nikkoxgonzales/RENotepad) | Notepad ویندوز ۱۱ (بدون Copilot) | ~15 MB | اجرای `notepad.exe` اصلی ویندوز. |
+| ۱۶ | **FerrisPad** | [fedro86/ferrispad](https://github.com/fedro86/ferrispad) | Notepad فوق‌سبک (<3 MB رم) | ~3 MB | اجرای `notepad.exe` اصلی ویندوز. |
+| ۱۷ | **WezTerm** | [wezterm/wezterm](https://github.com/wezterm/wezterm) | ترمینال و Multiplexer | ~65 MB | اجرای `wt.exe` (یا `powershell.exe` در صورت نبود `wt`). |
+| ۱۸ | **Spacedrive** | [spacedriveapp/spacedrive](https://github.com/spacedriveapp/spacedrive) | فایل اکسپلورر توزیع‌شده | ~85 MB | اجرای `explorer.exe` اصلی ویندوز. |
+| ۱۹ | **Zed** | [zed-industries/zed](https://github.com/zed-industries/zed) | ویرایشگر متن و کد GPU-محور | ~90 MB | اجرای `notepad.exe` اصلی ویندوز. |
+| ۲۰ | **Lapce** | [lapce/lapce](https://github.com/lapce/lapce) | ویرایشگر متن و کد سبک | ~70 MB | اجرای `notepad.exe` اصلی ویندوز. |
 
 ### ۳. ابزارهای فوق‌سریع خط فرمان (`CliUtility` — نصب در `RustCliBin` و ثبت در `PATH`)
 
 | ردیف | نام پروژه | مخزن گیت‌هاب | جایگزین در ویندوز | رم Idle | توضیح کوتاه |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| ۱۲ | **ripgrep (`rg`)** | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `findstr` / جستجوی متن | 0 MB | جستجوی بازگشتی Regex با سرعت بسیار بالا. |
-| ۱۳ | **fd** | [sharkdp/fd](https://github.com/sharkdp/fd) | `dir /s` / جستجوی فایل | 0 MB | پیدا کردن سریع و ساده فایل‌ها. |
-| ۱۴ | **bottom (`btm`)** | [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | مانیتورینگ سیستم در ترمینال | 0 MB | نمایش گرافیکی CPU، رم، دیسک و پردازش‌ها در ترمینال. |
-| ۱۵ | **dust** | [bootandy/dust](https://github.com/bootandy/dust) | تحلیل فضای دیسک / TreeSize CLI | 0 MB | نمایش درختی و بصری مصرف فضای پوشه‌ها. |
-| ۱۶ | **dua** | [Byron/dua-cli](https://github.com/Byron/dua-cli) | Storage Sense / تحلیل تعاملی دیسک | 0 MB | بررسی موازی و حذف سریع فایل‌های حجیم. |
-| ۱۷ | **ouch** | [ouch-org/ouch](https://github.com/ouch-org/ouch) | Extract All / ابزار فشرده‌سازی | 0 MB | فشرده‌سازی و استخراج یکپارچه zip، tar، 7z و zstd. |
+| ۲۱ | **ripgrep (`rg`)** | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `findstr` / جستجوی متن | 0 MB | جستجوی بازگشتی Regex با سرعت بسیار بالا. |
+| ۲۲ | **fd** | [sharkdp/fd](https://github.com/sharkdp/fd) | `dir /s` / جستجوی فایل | 0 MB | پیدا کردن سریع و ساده فایل‌ها. |
+| ۲۳ | **bottom (`btm`)** | [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | مانیتورینگ سیستم در ترمینال | 0 MB | نمایش گرافیکی CPU، رم، دیسک و پردازش‌ها در ترمینال. |
+| ۲۴ | **dust** | [bootandy/dust](https://github.com/bootandy/dust) | تحلیل فضای دیسک / TreeSize CLI | 0 MB | نمایش درختی و بصری مصرف فضای پوشه‌ها. |
+| ۲۵ | **dua** | [Byron/dua-cli](https://github.com/Byron/dua-cli) | Storage Sense / تحلیل تعاملی دیسک | 0 MB | بررسی موازی و حذف سریع فایل‌های حجیم. |
+| ۲۶ | **ouch** | [ouch-org/ouch](https://github.com/ouch-org/ouch) | Extract All / ابزار فشرده‌سازی | 0 MB | فشرده‌سازی و استخراج یکپارچه zip، tar، 7z و zstd. |
+| ۲۷ | **Nushell (`nu`)** | [nushell/nushell](https://github.com/nushell/nushell) | شل CMD / PowerShell | 0 MB | شل مدرن و ساختاریافته با Pipelineهای نوع‌دار. |
 
 ---
 
@@ -98,9 +109,9 @@ flowchart TD
 
 | پروفایل | ابزارهای فعال | مناسب برای |
 | :--- | :--- | :--- |
-| **Recommended** *(پیش‌فرض)* | Smooth، Arke، Argus، Oculante، RustNotepad، ripgrep، fd، dust | بهترین تعادل بین سرعت، مصرف پایین رم و پایداری روزمره. |
+| **Recommended** *(پیش‌فرض)* | Smooth، Arke، Argus، Oculante، RustNotepad، Jiffshot، ripgrep، fd، dust، Nushell | بهترین تعادل بین سرعت، مصرف پایین رم و پایداری روزمره. |
 | **Minimal** | Smooth، Argus، RustNotepad | سبک‌ترین مجموعه ممکن برای جایگزینی هسته ابزارها. |
-| **Full** | هر ۱۷ ابزار | کاربران حرفه‌ای (مدیریت پنجره Tiling، ریمپ کیبورد، ریموت دسکتاپ و کل مجموعه CLI). |
+| **Full** | هر ۲۷ ابزار | کاربران حرفه‌ای (مدیریت پنجره Tiling، ریمپ کیبورد، ریموت دسکتاپ، ویرایشگرهای کد و کل مجموعه CLI). |
 
 ---
 
@@ -116,7 +127,7 @@ D:\software\Installed\FerroWin\FerroWin.exe --minimized
 # بازیابی اضطراری و بازگرداندن فوری تسک‌بار و ابزارهای اصلی ویندوز
 D:\software\Installed\FerroWin\FerroWin.exe --restore-all
 
-# خروجی گرفتن از وضعیت نصب و اجرای هر ۱۷ ابزار به صورت JSON
+# خروجی گرفتن از وضعیت نصب و اجرای هر ۲۷ ابزار به صورت JSON
 D:\software\Installed\FerroWin\FerroWin.exe --status
 ```
 
