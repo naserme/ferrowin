@@ -4,17 +4,20 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using FerroWin.Catalog;
 using FerroWin.Models;
 using FerroWin.Services;
+using Button = System.Windows.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
 using RadioButton = System.Windows.Controls.RadioButton;
-using Button = System.Windows.Controls.Button;
 
 namespace FerroWin.UI;
 
 public partial class MainWindow : Window
 {
+    private static readonly string[] BackdropCycle = ["Acrylic", "Mica", "MicaAlt"];
+
     private readonly ConfigService _configService;
     private readonly AppConfig _config;
     private readonly LogService _log;
@@ -25,10 +28,11 @@ public partial class MainWindow : Window
     private readonly TrayService _tray;
     private readonly ObservableCollection<ToolViewModel> _allViewModels = [];
     private readonly ObservableCollection<ToolViewModel> _filteredViewModels = [];
+    private readonly ObservableCollection<LogEntryViewModel> _logViewModels = [];
 
-    private bool _suppressPresetEvent;
     private bool _isExiting;
     private bool _shownMinimizeBalloon;
+    private bool _logCollapsed;
 
     public MainWindow(
         ConfigService configService,
@@ -52,26 +56,18 @@ public partial class MainWindow : Window
         _tray = tray;
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        AppVersionBadge.Text = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.1.0";
+        AppVersionBadge.Text = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.2.0";
 
         ToolsList.ItemsSource = _filteredViewModels;
+        LogListBox.ItemsSource = _logViewModels;
+
         var bundledRoot = ConfigService.GetBundledToolsRoot();
         InstallRootText.Text = ConfigService.HasBundledTools(bundledRoot)
-            ? $"Bundled Tools: {bundledRoot} (Offline Ready)"
-            : $"Install Root: {_config.InstallRoot}";
+            ? "Offline Bundle Ready"
+            : _config.InstallRoot;
         LogPathText.Text = _log.LogFilePath;
         StartWithWindowsBox.IsChecked = PathAndStartupService.IsStartWithWindowsEnabled();
-
-        _suppressPresetEvent = true;
-        foreach (ComboBoxItem item in PresetCombo.Items)
-        {
-            if (string.Equals(item.Content?.ToString(), _config.SelectedPreset, StringComparison.OrdinalIgnoreCase))
-            {
-                PresetCombo.SelectedItem = item;
-                break;
-            }
-        }
-        _suppressPresetEvent = false;
+        UpdateBackdropLabel();
 
         foreach (var def in ToolCatalog.All)
         {
@@ -80,15 +76,17 @@ public partial class MainWindow : Window
         }
 
         FilterAll.Content = $"All ({ToolCatalog.All.Count})";
-        FilterDaemons.Content = $"Shell & Daemons ({ToolCatalog.All.Count(t => t.Category == ToolCategory.ShellAndDaemon)})";
+        FilterDaemons.Content = $"Daemons ({ToolCatalog.All.Count(t => t.Category == ToolCategory.ShellAndDaemon)})";
         FilterGui.Content = $"GUI Apps ({ToolCatalog.All.Count(t => t.Category == ToolCategory.GuiReplacement)})";
         FilterCli.Content = $"CLI Tools ({ToolCatalog.All.Count(t => t.Category == ToolCategory.CliUtility)})";
 
+        SyncPresetRadioSelection();
         ApplyFilter();
         SyncStatesToUi();
 
         foreach (var entry in _log.GetSnapshot())
-            LogListBox.Items.Add(entry.ToString());
+            _logViewModels.Add(new LogEntryViewModel(entry));
+        UpdateLogCount();
         ScrollLogToBottom();
 
         _log.EntryAdded += OnLogEntryAdded;
@@ -98,8 +96,12 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             var hwnd = new WindowInteropHelper(this).Handle;
-            Win32Interop.EnableDarkTitleBar(hwnd);
+            var source = HwndSource.FromHwnd(hwnd);
+            if (source?.CompositionTarget is not null)
+                source.CompositionTarget.BackgroundColor = Colors.Transparent;
+            Win32Interop.ApplyGlassBackdrop(hwnd, Win32Interop.ParseBackdrop(_config.GlassBackdrop));
         };
+        StateChanged += MainWindow_StateChanged;
         Closing += MainWindow_Closing;
     }
 
@@ -169,6 +171,60 @@ public partial class MainWindow : Window
         _tray.ShowBalloon("FerroWin", "Windows defaults restored successfully.");
     }
 
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            RootContainer.Margin = new Thickness(7);
+            MaxIconBorder.Width = 9;
+            MaxIconBorder.Height = 9;
+        }
+        else
+        {
+            RootContainer.Margin = new Thickness(0);
+            MaxIconBorder.Width = 10;
+            MaxIconBorder.Height = 10;
+        }
+    }
+
+    private void MinimizeBtn_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void MaximizeBtn_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CloseToTrayBtn_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void BackdropCycleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var idx = Array.FindIndex(BackdropCycle, b => string.Equals(b, _config.GlassBackdrop, StringComparison.OrdinalIgnoreCase));
+        var next = BackdropCycle[(idx + 1) % BackdropCycle.Length];
+        _config.GlassBackdrop = next;
+        _configService.Save(_config);
+        UpdateBackdropLabel();
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        Win32Interop.ApplyGlassBackdrop(hwnd, Win32Interop.ParseBackdrop(next));
+        _log.Info("Theme", $"Switched DWM glass backdrop to {next}.");
+    }
+
+    private void UpdateBackdropLabel()
+    {
+        BackdropLabel.Text = _config.GlassBackdrop switch
+        {
+            "MicaAlt" => "Glass: Mica Alt",
+            "Mica" => "Glass: Mica",
+            _ => "Glass: Acrylic"
+        };
+    }
+
+    private void ToggleLogBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _logCollapsed = !_logCollapsed;
+        LogListBox.Visibility = _logCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        ToggleLogBtn.Content = _logCollapsed ? "Expand" : "Collapse";
+    }
+
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_isExiting)
@@ -187,17 +243,21 @@ public partial class MainWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            LogListBox.Items.Add(entry.ToString());
-            while (LogListBox.Items.Count > 300)
-                LogListBox.Items.RemoveAt(0);
+            _logViewModels.Add(new LogEntryViewModel(entry));
+            while (_logViewModels.Count > 300)
+                _logViewModels.RemoveAt(0);
+            UpdateLogCount();
             ScrollLogToBottom();
         });
     }
 
+    private void UpdateLogCount() =>
+        LogCountText.Text = $"{_logViewModels.Count} events";
+
     private void ScrollLogToBottom()
     {
-        if (LogListBox.Items.Count > 0)
-            LogListBox.ScrollIntoView(LogListBox.Items[^1]);
+        if (_logViewModels.Count > 0)
+            LogListBox.ScrollIntoView(_logViewModels[^1]);
     }
 
     private void OnWatchdogStateChanged()
@@ -214,6 +274,7 @@ public partial class MainWindow : Window
     {
         var states = _watchdog.GetAllStates();
         var runningCount = 0;
+        var bundledCount = 0;
         foreach (var vm in _allViewModels)
         {
             if (states.TryGetValue(vm.Id, out var state))
@@ -221,12 +282,16 @@ public partial class MainWindow : Window
                 vm.ApplyState(state);
                 if (state.Status == ToolStatus.Running)
                     runningCount++;
+                if (vm.IsBundled)
+                    bundledCount++;
             }
         }
 
-        RustRamText.Text = $"Rust Suite: {_watchdog.RustSuiteRamMb:0.0} MB";
-        WinRamText.Text = $"Windows Shell: {_watchdog.WindowsShellRamMb:0.0} MB";
-        ActiveCountText.Text = $"Active: {runningCount} / {ToolCatalog.All.Count}";
+        RustRamText.Text = $"{_watchdog.RustSuiteRamMb:0.0} MB";
+        WinRamText.Text = $"{_watchdog.WindowsShellRamMb:0.0} MB";
+        ActiveCountText.Text = bundledCount > 0
+            ? $"{runningCount} Active · {bundledCount}/{ToolCatalog.All.Count} Ready"
+            : $"{runningCount} Active · {ToolCatalog.All.Count} Tools";
     }
 
     private void ApplyFilter()
@@ -241,6 +306,10 @@ public partial class MainWindow : Window
         else if (FilterCli.IsChecked == true)
             query = query.Where(v => v.Definition.Category == ToolCategory.CliUtility);
 
+        var search = SearchBox?.Text;
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(v => v.MatchesSearch(search));
+
         foreach (var vm in query)
             _filteredViewModels.Add(vm);
     }
@@ -251,22 +320,41 @@ public partial class MainWindow : Window
             ApplyFilter();
     }
 
-    private void PresetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_suppressPresetEvent || !IsLoaded)
+        SearchPlaceholder.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (IsLoaded)
+            ApplyFilter();
+    }
+
+    private void SyncPresetRadioSelection()
+    {
+        if (string.Equals(_config.SelectedPreset, "Minimal", StringComparison.OrdinalIgnoreCase))
+            PresetMinimal.IsChecked = true;
+        else if (string.Equals(_config.SelectedPreset, "Full", StringComparison.OrdinalIgnoreCase))
+            PresetFull.IsChecked = true;
+        else
+            PresetRecommended.IsChecked = true;
+    }
+
+    private void PresetTab_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton rb)
             return;
 
-        if (PresetCombo.SelectedItem is ComboBoxItem item &&
-            Enum.TryParse<SuitePreset>(item.Content?.ToString(), out var preset))
-        {
-            var ids = ToolCatalog.GetPresetToolIds(preset).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var vm in _allViewModels)
-                vm.IsEnabled = ids.Contains(vm.Id);
+        var preset = rb == PresetMinimal
+            ? SuitePreset.Minimal
+            : rb == PresetFull
+                ? SuitePreset.Full
+                : SuitePreset.Recommended;
 
-            _config.SelectedPreset = preset.ToString();
-            SaveEnabledSelection();
-            _log.Info("Preset", $"Applied '{preset}' preset ({ids.Count} tools selected).");
-        }
+        var ids = ToolCatalog.GetPresetToolIds(preset).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var vm in _allViewModels)
+            vm.IsEnabled = ids.Contains(vm.Id);
+
+        _config.SelectedPreset = preset.ToString();
+        SaveEnabledSelection();
+        _log.Info("Preset", $"Applied '{preset}' preset ({ids.Count} tools selected).");
     }
 
     private void ToolCheckBox_Click(object sender, RoutedEventArgs e)
