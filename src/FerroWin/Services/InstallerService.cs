@@ -32,7 +32,7 @@ public sealed class InstallerService
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FerroWin", "1.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FerroWin", "1.1.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
         var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
@@ -103,7 +103,8 @@ public sealed class InstallerService
         ToolDefinition tool,
         string installRoot,
         IProgress<double>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? bundledToolsRoot = null)
     {
         string? tempFile = null;
         string? tempExtractDir = null;
@@ -166,7 +167,10 @@ public sealed class InstallerService
                 return new InstallResult(false, null, null, err);
             }
 
-            var targetDir = tool.GetInstallDirectory(installRoot);
+            var bundled = bundledToolsRoot ?? ConfigService.GetBundledToolsRoot();
+            var useBundledRoot = !string.IsNullOrWhiteSpace(bundled) && Directory.Exists(bundled);
+            var effectiveRoot = useBundledRoot ? bundled : installRoot;
+            var targetDir = tool.GetInstallDirectory(effectiveRoot);
             Directory.CreateDirectory(targetDir);
             string finalExePath;
 
@@ -214,7 +218,7 @@ public sealed class InstallerService
             }
             else
             {
-                finalExePath = tool.GetExpectedExePath(installRoot);
+                finalExePath = tool.GetExpectedExePath(effectiveRoot);
                 CopyFileAtomic(tempFile, finalExePath);
             }
 
@@ -223,7 +227,12 @@ public sealed class InstallerService
                 EnsureKanataSafeConfig(targetDir);
             }
 
-            WriteInstalledMetadata(tool, installRoot, tagName, selected.Name);
+            WriteInstalledMetadata(tool, effectiveRoot, tagName, selected.Name);
+            if (useBundledRoot)
+            {
+                var relPath = Path.GetRelativePath(effectiveRoot, finalExePath).Replace('\\', '/');
+                BundleManifestStore.UpsertEntry(effectiveRoot, tool.Id, tagName, selected.Name, relPath);
+            }
             progress?.Report(100);
             _log.Success(tool.Name, $"Installed {tagName} to {finalExePath}");
             return new InstallResult(true, finalExePath, tagName, $"Installed {tagName}");
