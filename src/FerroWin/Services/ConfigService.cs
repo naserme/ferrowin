@@ -151,5 +151,10 @@ public sealed class ConfigService
             cfg.WatchdogPolicy.PollIntervalMs = 250;
         if (cfg.WatchdogPolicy.BackoffSeconds is null || cfg.WatchdogPolicy.BackoffSeconds.Length == 0)
             cfg.WatchdogPolicy.BackoffSeconds = [2, 5, 10];
+        if (string.IsNullOrWhiteSpace(cfg.GlassBackdrop) ||
+            cfg.GlassBackdrop is not ("Acrylic" or "Mica" or "MicaAlt"))
+        {
+            cfg.GlassBackdrop = "Acrylic";
+        }
     }
 }

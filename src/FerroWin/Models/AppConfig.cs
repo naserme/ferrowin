@@ -9,4 +9,5 @@ public sealed class AppConfig
     public bool AddCliToUserPath { get; set; } = true;
     public bool AutoStartDaemonsOnLaunch { get; set; } = true;
     public string SelectedPreset { get; set; } = "Recommended";
+    public string GlassBackdrop { get; set; } = "Acrylic";
 }
