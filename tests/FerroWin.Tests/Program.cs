@@ -2,6 +2,7 @@ using System.IO;
 using FerroWin.Catalog;
 using FerroWin.Models;
 using FerroWin.Services;
+using FerroWin.UI;
 
 namespace FerroWin.Tests;
 
@@ -78,6 +79,7 @@ internal static class Program
         Run("PATH helper add/remove is idempotent and case-insensitive", TestPathHelpers);
         Run("VersionComparer handles SemVer, pre-release, and calendar tags", TestVersionComparer);
         Run("BundleManifestStore roundtrip and bundled-first path resolution", TestBundleManifestAndResolution);
+        Run("ToolViewModel search matches names and replaced Windows tools", TestToolSearchMatching);
 
         Console.WriteLine($"\nResult: {_passed} passed, {_failed} failed.");
         return _failed == 0 ? 0 : 1;
@@ -393,11 +395,13 @@ internal static class Program
             var svc = new ConfigService(tempDir);
             var cfg = svc.Load();
             Assert(cfg.InstallRoot == @"D:\software\Installed", "Unexpected default InstallRoot");
+            Assert(cfg.GlassBackdrop == "Acrylic", "Unexpected default GlassBackdrop");
 
             cfg.InstallRoot = @"E:\CustomTools";
             cfg.EnabledTools = ["smooth", "argus"];
             cfg.WatchdogPolicy.MaxRestarts = 5;
             cfg.SelectedPreset = "Minimal";
+            cfg.GlassBackdrop = "Mica";
             svc.Save(cfg);
 
             var loaded = svc.Load();
@@ -405,6 +409,7 @@ internal static class Program
             Assert(loaded.EnabledTools.SequenceEqual(["smooth", "argus"]), "EnabledTools did not persist");
             Assert(loaded.WatchdogPolicy.MaxRestarts == 5, "MaxRestarts did not persist");
             Assert(loaded.SelectedPreset == "Minimal", "SelectedPreset did not persist");
+            Assert(loaded.GlassBackdrop == "Mica", "GlassBackdrop did not persist");
         }
         finally
         {
@@ -475,5 +480,20 @@ internal static class Program
             if (Directory.Exists(tempBase))
                 Directory.Delete(tempBase, recursive: true);
         }
+    }
+
+    private static void TestToolSearchMatching()
+    {
+        var smooth = new ToolViewModel(ToolCatalog.FindById("smooth")!, true);
+        var jiffshot = new ToolViewModel(ToolCatalog.FindById("jiffshot")!, true);
+        var arke = new ToolViewModel(ToolCatalog.FindById("arke")!, true);
+
+        Assert(smooth.MatchesSearch("taskbar"), "Smooth should match 'taskbar'");
+        Assert(smooth.MatchesSearch("SM"), "Smooth should match 'SM'");
+        Assert(smooth.MatchesSearch(""), "Empty query should match everything");
+        Assert(!smooth.MatchesSearch("snipping"), "Smooth should not match 'snipping'");
+        Assert(jiffshot.MatchesSearch("snipping"), "Jiffshot should match 'snipping'");
+        Assert(arke.MatchesSearch("explorer"), "Arke should match 'explorer'");
+        Assert(smooth.Monogram == "SM", $"Expected SM monogram, got {smooth.Monogram}");
     }
 }

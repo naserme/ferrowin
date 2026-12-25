@@ -2,7 +2,7 @@
 
 # FerroWin (فرووین)
 
-![Version](https://img.shields.io/badge/Version-v1.1.0-7AA2F7?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.2.0-7AA2F7?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
 ![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
@@ -20,6 +20,7 @@
 
 ## ویژگی‌های کلیدی
 
+- **رابط کاربری شیشه‌ای ویندوز ۱۱ (Liquid Glass — Acrylic / Mica / Mica Alt):** طراحی مدرن با شیشه‌سازی بومی DWM ویندوز ۱۱، گوشه‌های گرد، تغییر زنده نوع شیشه از نوار عنوان، سوییچ‌های اختصاصی، جستجوی لحظه‌ای، کارت‌های دوتایی شیشه‌ای و پنل لاگ رنگی جمع‌شو.
 - **بسته کامل آفلاین و آماده اجرا (`tools/` + `manifest.json`):** فقط یک فایل ZIP از بخش [GitHub Releases](https://github.com/naserme/ferrowin/releases) دانلود و اکسترکت کنید و `FerroWin.exe` را اجرا کنید — همه **۲۷ ابزار Rust** از قبل داخل پوشه `tools\` قرار دارند و کاربر می‌تواند بدون هیچ دانلود اولیه‌ای، هر ابزاری را **آنی فعال یا غیرفعال** کند.
 - **بررسی خودکار آپدیت و آپدیت جداگانه هر ابزار:** با کلیک روی **Check Updates**، نسخه دقیق هر ابزار با آخرین Release رسمی گیت‌هاب مقایسه می‌شود. اگر هر ابزار آپدیت جدید داشته باشد برچسب `UPDATE: vOld -> vNew` نمایش داده می‌شود و می‌توانید **فقط همان ابزار را جداگانه آپدیت کنید** (در صورت باز بودن، به صورت خودکار متوقف، آپدیت، در `manifest.json` ثبت و دوباره اجرا می‌شود) یا از **Update All (N)** استفاده کنید.
 - **اعمال یکپارچه با یک کلیک:** در صورت استفاده بدون بسته آفلاین، FerroWin می‌تواند فایل‌های پرتابل `x64` را مستقیماً از گیت‌هاب در `D:\software\Installed\<ToolName>` (و ابزارهای CLI در `RustCliBin` همراه با افزودن خودکار به `PATH` کاربر) نصب کند.
@@ -157,7 +158,7 @@ dotnet build FerroWin.sln -c Release
 dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
 
 # ساخت بسته کامل آفلاین (FerroWin.exe + همه ۲۷ ابزار + manifest.json + فایل ZIP انتشار)
-.\scripts\build-bundle.ps1 -Version 1.1.0
+.\scripts\build-bundle.ps1 -Version 1.2.0
 ```
 
 ---

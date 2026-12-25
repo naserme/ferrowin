@@ -2,7 +2,7 @@
 
 # FerroWin
 
-![Version](https://img.shields.io/badge/Version-v1.1.0-7AA2F7?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.2.0-7AA2F7?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
 ![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
 ![Ecosystem](https://img.shields.io/badge/Suite-27%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
@@ -20,6 +20,7 @@ Instead of manually hunting down 27 separate GitHub releases and risking a broke
 
 ## Key Features
 
+- **Windows 11 Liquid Glass UI (Acrylic / Mica / Mica Alt):** Frameless native DWM glass dashboard with rounded corners, live backdrop switcher, bespoke toggle switches, instant search bar, 2-column translucent card grid, and collapsible color-coded activity log.
 - **Offline All-in-One Bundle (`tools/` + `manifest.json`):** Download one portable bundle ZIP from [GitHub Releases](https://github.com/naserme/ferrowin/releases), extract it, and run `FerroWin.exe` — all **27 verified Rust utilities** are already bundled inside `tools\` and ready to enable/disable **instantly with zero initial downloads**.
 - **Per-Tool Update Checker & Selective Live Updates:** Click **Check Updates** to compare every bundled/installed tool's exact version against its official upstream GitHub Release. Tools with newer versions display `UPDATE: vOld -> vNew`, letting you update **one tool individually** (stopping/restarting it automatically if running and keeping `tools\manifest.json` synced) or click **Update All (N)**.
 - **One-Click Suite Deployment:** Enable or disable any tool freely without redownloading. For source installs without a bundle, FerroWin can still download portable Windows `x64` builds straight into `D:\software\Installed\<ToolName>` (and CLI utilities into `RustCliBin` with automatic User `PATH` integration).
@@ -158,7 +159,7 @@ dotnet build FerroWin.sln -c Release
 dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
 
 # Build complete offline all-in-one bundle (FerroWin.exe + all 27 tools + manifest.json + release ZIP)
-.\scripts\build-bundle.ps1 -Version 1.1.0
+.\scripts\build-bundle.ps1 -Version 1.2.0
 ```
 
 ---

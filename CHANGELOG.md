@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.2.0] - 2026-12-26
+
+### Added
+- **Windows 11 Liquid Glass / Frosted Acrylic & Mica UI:** Redesigned the entire dashboard with native DWM system backdrops (`DWMWA_SYSTEMBACKDROP_TYPE`), rounded window corners, subtle specular glass borders, soft ambient aurora glows, and frameless `WindowChrome` preserving native Snap Layouts and GPU blur (zero `AllowsTransparency` penalty).
+- **Live Glass Backdrop Switcher:** Cycle seamlessly between **Acrylic**, **Mica**, and **Mica Alt** from the title bar; choice persists in `config.json` (`glassBackdrop`).
+- **Custom Control Library:** Bespoke iOS/Fluent glass toggle switches, segmented pill bars for categories and presets (replacing the standard ComboBox), custom vector Minimize/Maximize/Close caption buttons, and slim translucent scrollbars.
+- **Instant Live Search Bar:** Filter all 27 Rust tools by name, ID, category, description, or the Windows tool they replace (e.g., `"taskbar"`, `"explorer"`, `"snipping"`).
+- **2-Column Responsive Glass Card Grid:** Each card displays a category-tinted monogram icon badge, `OFFLINE` pill, version tag, translucent glowing status pill, live RAM readout, update banner, and compact glass actions.
+- **Collapsible Color-Coded Watchdog Activity Drawer:** Expand/collapse log drawer with color-coded `OK`, `WARN`, `ERR`, and `INFO` entries.
+- **Expanded Unit Tests (9 → 10 tests):** Added `GlassBackdrop` config persistence check and `TestToolSearchMatching`.
+
+---
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
