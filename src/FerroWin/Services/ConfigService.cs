@@ -73,14 +73,53 @@ public sealed class ConfigService
         };
     }
 
-    public static string? DetectInstalledExe(ToolDefinition tool, string installRoot)
+    public static string GetBundledToolsRoot() =>
+        Path.Combine(AppContext.BaseDirectory, "tools");
+
+    public static bool HasBundledTools(string? bundledToolsRoot = null)
     {
-        var expected = tool.GetExpectedExePath(installRoot);
+        var root = bundledToolsRoot ?? GetBundledToolsRoot();
+        return Directory.Exists(root) && File.Exists(BundleManifestStore.GetManifestPath(root));
+    }
+
+    public static string GetEffectiveInstallRoot(string configuredInstallRoot, string? bundledToolsRoot = null)
+    {
+        var root = bundledToolsRoot ?? GetBundledToolsRoot();
+        if (HasBundledTools(root) || Directory.Exists(root))
+            return root;
+
+        return configuredInstallRoot;
+    }
+
+    public static string? DetectInstalledExe(ToolDefinition tool, string installRoot, string? bundledToolsRoot = null)
+    {
+        var bundled = bundledToolsRoot ?? GetBundledToolsRoot();
+        if (!string.IsNullOrWhiteSpace(bundled) && Directory.Exists(bundled))
+        {
+            var bundledMatch = DetectExeInRoot(tool, bundled);
+            if (bundledMatch is not null)
+                return bundledMatch;
+        }
+
+        return DetectExeInRoot(tool, installRoot);
+    }
+
+    public static bool IsBundledTool(ToolDefinition tool, string? bundledToolsRoot = null)
+    {
+        var bundled = bundledToolsRoot ?? GetBundledToolsRoot();
+        return !string.IsNullOrWhiteSpace(bundled) &&
+               Directory.Exists(bundled) &&
+               DetectExeInRoot(tool, bundled) is not null;
+    }
+
+    private static string? DetectExeInRoot(ToolDefinition tool, string root)
+    {
+        var expected = tool.GetExpectedExePath(root);
         if (File.Exists(expected))
             return expected;
 
         // Handle tools such as Kanata whose extracted exe name includes suffixes.
-        var dir = tool.GetInstallDirectory(installRoot);
+        var dir = tool.GetInstallDirectory(root);
         if (!Directory.Exists(dir))
             return null;
 

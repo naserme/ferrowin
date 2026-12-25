@@ -44,10 +44,17 @@ public sealed class InstallerService
         return client;
     }
 
-    public static string? ReadInstalledVersion(ToolDefinition tool, string installRoot)
+    public static string? ReadInstalledVersion(ToolDefinition tool, string installRoot, string? bundledToolsRoot = null)
     {
         try
         {
+            var bundled = bundledToolsRoot ?? ConfigService.GetBundledToolsRoot();
+            var manifest = BundleManifestStore.Load(bundled);
+            if (manifest is not null && manifest.Tools.TryGetValue(tool.Id, out var entry) && !string.IsNullOrWhiteSpace(entry.Version))
+            {
+                return entry.Version;
+            }
+
             var metaPath = Path.Combine(tool.GetInstallDirectory(installRoot), MetadataFileName);
             if (tool.Mode == ToolMode.CliUtility)
             {
