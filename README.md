@@ -1,0 +1,167 @@
+**English** | [فارسی](README.fa.md)
+
+# FerroWin
+
+![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D6?style=flat-square&logo=windows)
+![Runtime](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square&logo=dotnet)
+![Ecosystem](https://img.shields.io/badge/Suite-17%20Rust%20Projects-DEA584?style=flat-square&logo=rust)
+![No WebView2](https://img.shields.io/badge/UI-Zero%20WebView2%20%2F%20Electron-22C55E?style=flat-square)
+![Dependencies](https://img.shields.io/badge/NuGet%20Deps-0-3B82F6?style=flat-square)
+
+**FerroWin** is a single, lightweight Windows 11 desktop orchestrator and **crash-resilient watchdog** that installs, launches, monitors, and safely manages **17 open-source Rust alternatives** to built-in Windows utilities from one dark-mode dashboard and System Tray icon.
+
+Instead of manually hunting down 17 separate GitHub releases and risking a broken desktop if one crashes, **FerroWin** applies your chosen suite with one click, tracks live RAM usage against Windows' native shell, automatically restarts crashed tools with exponential backoff, and **falls back cleanly to the native Windows tool** whenever a tool keeps crashing.
+
+> **Why is FerroWin built with native .NET 8 WPF instead of Electron/WebView2?**  
+> FerroWin itself uses zero browser engines and zero third-party NuGet packages — it stays tiny, compiles cleanly on any machine with the .NET 8 SDK, and focuses purely on orchestrating and supervising the native **Rust** desktop tools.
+
+---
+
+## Key Features
+
+- **One-Click Suite Deployment:** Download and install verified portable Windows `x64` builds directly from each project's official GitHub Releases into `D:\software\Installed\<ToolName>` (and CLI utilities into `D:\software\Installed\RustCliBin` with automatic User `PATH` integration).
+- **Crash-Resilient Watchdog Supervisor:**
+  - Monitors running daemons (`Smooth`, `Komorebi`, `whkd`, `Ropy`, `Kanata`) and launched GUI apps (`Arke`, `Argus`, `Oculante`, `RustNotepad`, `Alacritty`, `RustDesk`).
+  - **Auto-adopts** already-running tools (such as an existing `smooth.exe` process) instead of spawning duplicates.
+  - Restarts unexpected exits with sliding-window backoff (**max 3 restarts within 5 minutes**, backoff `2s -> 5s -> 10s`).
+  - Resets crash history automatically after **60 seconds** of healthy uptime.
+  - Escalates immediately to the **native Windows default fallback** if the crash limit is exceeded or restart fails.
+- **Emergency Restore All (One Click or Headless CLI):** Immediately stops all managed Rust shells/daemons, executes `smooth.exe --restore` if present, guarantees `explorer.exe` is running, and calls Win32 `ShowWindow` on `Shell_TrayWnd` and `Shell_SecondaryTrayWnd`.
+- **Live RAM Telemetry:** Real-time header readout comparing active RAM consumed by the managed Rust suite vs. Windows' native shell processes (`explorer`, `StartMenuExperienceHost`, `ShellHost`, `SearchHost`, `TextInputHost`, `ShellExperienceHost`, `SearchIndexer`, `WidgetService`).
+- **Preset Profiles:** Switch cleanly between `Recommended`, `Minimal`, and `Full` toolsets.
+- **Safe Asset Filtering:** Strict regex + token exclusion guarantees only portable Windows `x64` binaries are downloaded (never `arm64`, `i686`, `.msi`, `-setup.exe`, `.sha256`, `.minisig`, or `.pdb`).
+- **System Tray Integration:** Closing the dashboard minimizes FerroWin to the System Tray so crash supervision remains active 24/7.
+- **Safe Kanata Defaults:** Automatically generates a non-destructive pass-through `kanata.kbd` config on install so launching Kanata never breaks normal typing.
+
+---
+
+## Architecture & Crash-Recovery Flow
+
+```mermaid
+flowchart TD
+    A["FerroWin Orchestrator (.NET 8 WPF + System Tray)"] --> B["InstallerService (GitHub Releases API)"]
+    A --> C["WatchdogService (Supervisor Loop)"]
+    A --> D["FallbackService (Windows Recovery)"]
+
+    B -->|"Downloads portable x64 assets"| E["D:\\software\\Installed\\<Tool> & RustCliBin"]
+    C -->|"Monitors PIDs & RAM"| F{"Process exited unexpectedly?"}
+    F -->|"No"| G["Update live RAM & clear crash streak after 60s uptime"]
+    F -->|"Yes"| H{"Crashes <= 3 in 5 min window?"}
+    H -->|"Yes"| I["Wait backoff (2s / 5s / 10s) & restart"]
+    I -->|"Start succeeded"| C
+    I -->|"Start failed"| D
+    H -->|"No (Crash loop)"| D
+    D -->|"Restore native Windows default"| J["Taskbar / Explorer / Taskmgr / Notepad / Photos / Terminal"]
+```
+
+---
+
+## Included Rust Projects (17 Verified Tools)
+
+All binaries are fetched straight from their **official upstream GitHub Releases**. Full credit belongs to each project's authors and contributors.
+
+### 1. Shell & Daemon Utilities (`Daemon` — continuously supervised)
+
+| # | Project | Upstream Repo | Replaces in Windows | Est. Idle RAM | Crash Fallback Behavior |
+| :-: | :--- | :--- | :--- | :---: | :--- |
+| 1 | **Smooth** | [fursonek/smooth](https://github.com/fursonek/smooth) | Taskbar, Start Menu, Alt+Tab, Quick Settings & Clipboard | ~25 MB | Runs `smooth.exe --restore`, ensures `explorer.exe` is running, and restores native taskbar visibility. |
+| 2 | **Komorebi** | [LGUG2Z/komorebi](https://github.com/LGUG2Z/komorebi) | Snap Layouts / Window Manager | ~18 MB | Stops `komorebic` / `komorebi` cleanly so windows revert to floating management. |
+| 3 | **whkd** | [LGUG2Z/whkd](https://github.com/LGUG2Z/whkd) | Global Hotkeys / PowerToys Shortcuts | ~6 MB | Stops cleanly; native Windows shortcuts resume. |
+| 4 | **Ropy** | [weihyo/ropy](https://github.com/weihyo/ropy) | Clipboard History (`Win+V`) | ~20 MB | Stops cleanly; native Windows `Win+V` resumes. |
+| 5 | **Kanata** | [jtroo/kanata](https://github.com/jtroo/kanata) | PowerToys Keyboard Manager / Key Remapper | ~8 MB | Stops cleanly; Windows immediately restores the default keyboard layout. |
+
+### 2. Core GUI App Replacements (`OnDemandApp` — monitored while open)
+
+| # | Project | Upstream Repo | Replaces in Windows | Est. Active RAM | Crash Fallback Behavior |
+| :-: | :--- | :--- | :--- | :---: | :--- |
+| 6 | **Arke** | [Koimsurai/Arke](https://github.com/Koimsurai/Arke) | File Explorer | ~20 MB | Launches native `explorer.exe`. *(Official downloads only via GitHub Releases / Scoop).* |
+| 7 | **Argus** | [Ray-lea/Argus](https://github.com/Ray-lea/Argus) | Task Manager & Resource Monitor | ~45 MB | Launches native `taskmgr.exe` and checks/clears IFEO interception if elevated. |
+| 8 | **Oculante** | [woelper/oculante](https://github.com/woelper/oculante) | Windows Photos | ~35 MB | Opens native Windows Photos (`ms-photos:`). |
+| 9 | **RustNotepad** | [natebru/RustNotepad](https://github.com/natebru/RustNotepad) | Windows Notepad | ~12 MB | Launches native `notepad.exe`. |
+| 10 | **Alacritty** | [alacritty/alacritty](https://github.com/alacritty/alacritty) | Windows Terminal / Console | ~55 MB | Launches `wt.exe` (or `powershell.exe` fallback). |
+| 11 | **RustDesk** | [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | Remote Desktop (`mstsc.exe`) | ~50 MB | Launches native `mstsc.exe`. |
+
+### 3. Fast Rust CLI Replacements (`CliUtility` — installed to `RustCliBin` & added to User `PATH`)
+
+| # | Project | Upstream Repo | Replaces in Windows | Idle RAM | Notes |
+| :-: | :--- | :--- | :--- | :---: | :--- |
+| 12 | **ripgrep (`rg`)** | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `findstr` / Slow text search | 0 MB | Blazing-fast recursive regex search. |
+| 13 | **fd** | [sharkdp/fd](https://github.com/sharkdp/fd) | `dir /s` / Slow file search | 0 MB | Fast, user-friendly file finder. |
+| 14 | **bottom (`btm`)** | [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | CLI System Monitor | 0 MB | Interactive terminal resource monitor. |
+| 15 | **dust** | [bootandy/dust](https://github.com/bootandy/dust) | Disk Usage / TreeSize CLI | 0 MB | Intuitive disk usage tree viewer. |
+| 16 | **dua** | [Byron/dua-cli](https://github.com/Byron/dua-cli) | Storage Sense / Disk Analyzer TUI | 0 MB | Parallelized disk analyzer & safe cleanup. |
+| 17 | **ouch** | [ouch-org/ouch](https://github.com/ouch-org/ouch) | Windows Extract All / Zip CLI | 0 MB | Unified compress/decompress for zip, tar, 7z, zstd. |
+
+---
+
+## Preset Profiles
+
+| Preset | Included Tools | Best For |
+| :--- | :--- | :--- |
+| **Recommended** *(default)* | Smooth, Arke, Argus, Oculante, RustNotepad, ripgrep, fd, dust | Best balance of speed, low RAM, and everyday Windows stability. |
+| **Minimal** | Smooth, Argus, RustNotepad | Ultra-lightweight core replacement with minimal footprint. |
+| **Full** | All 17 tools | Power users who want tiling WM, key remapping, remote desktop, and full CLI suite. |
+
+---
+
+## Command-Line Flags
+
+```powershell
+# Start normally with the dark dashboard UI
+D:\software\Installed\FerroWin\FerroWin.exe
+
+# Start straight to the System Tray and supervise enabled daemons
+D:\software\Installed\FerroWin\FerroWin.exe --minimized
+
+# Emergency headless recovery: stop all Rust daemons and restore native Windows taskbar/explorer
+D:\software\Installed\FerroWin\FerroWin.exe --restore-all
+
+# Export JSON status snapshot of all 17 tools to %LOCALAPPDATA%\FerroWin\status.json
+D:\software\Installed\FerroWin\FerroWin.exe --status
+```
+
+---
+
+## Configuration & Logs
+
+All runtime configuration and logs live inside `%LOCALAPPDATA%\FerroWin\`:
+
+- `config.json` — Install root (default `D:\software\Installed`), enabled tools, selected preset, and `watchdogPolicy` (`maxRestarts`, `crashWindowSeconds`, `backoffSeconds`, `healthyUptimeSeconds`, `pollIntervalMs`).
+- `ferrowin.log` — Timestamped watchdog, installer, and recovery event log.
+- `status.json` — Written when invoking `--status`.
+
+---
+
+## Build, Test & Publish
+
+Requirements: **Windows 10/11 x64** and **.NET 8 SDK**.
+
+```powershell
+# Build solution
+dotnet build FerroWin.sln -c Release
+
+# Run automated unit tests (catalog matchers, watchdog crash escalation, config, PATH)
+dotnet run --project tests\FerroWin.Tests\FerroWin.Tests.csproj -c Release
+
+# Publish single-file executable to D:\software\Installed\FerroWin
+dotnet publish src\FerroWin\FerroWin.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "D:\software\Installed\FerroWin"
+```
+
+---
+
+## Safety Notes
+
+1. **Create a Windows System Restore Point** before experimenting with alternative shells:
+   ```powershell
+   # Run in Administrator PowerShell
+   Enable-ComputerRestore -Drive "C:\"; Checkpoint-Computer -Description "Before FerroWin" -RestorePointType "MODIFY_SETTINGS"
+   ```
+2. **Smooth + Windows Clipboard (`Win+V`):** Smooth intercepts `Win+V` by default (`clips_key = true` in `%LOCALAPPDATA%\Smooth\config.toml`). Set `clips_key = false` if you prefer Windows' native clipboard popup while keeping Smooth's taskbar.
+3. **No Core System File Patching:** FerroWin and the curated portable binaries do not patch Windows DLLs or system files.
+4. **Upstream Security:** Always install **Arke** from its official GitHub repository ([Koimsurai/Arke](https://github.com/Koimsurai/Arke)) — FerroWin downloads strictly from official GitHub Releases API endpoints.
+
+---
+
+## Credits
+
+FerroWin is an orchestrator and safety watchdog. All desktop replacements and CLI utilities are built and maintained by their respective open-source authors listed in the table above.
