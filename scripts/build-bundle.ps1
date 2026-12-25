@@ -124,10 +124,24 @@ if (Test-Path $ManifestPath) {
     } catch {}
 }
 
-Write-Host "`n[2/3] Bundling all $($Tools.Count) Rust tools into $ToolsRoot ..." -ForegroundColor Cyan
+Write-Host "`n[2/3] Resolving & downloading $($Tools.Count) Rust tools into $ToolsRoot ..." -ForegroundColor Cyan
 $ManifestTools = [ordered]@{}
+foreach ($k in $ExistingManifest.Keys) {
+    $ManifestTools[$k] = $ExistingManifest[$k]
+}
 $Summary = @()
 $Failed = @()
+$PendingDownloads = @()
+
+function Save-ManifestNow {
+    $manifestObj = [ordered]@{
+        bundleVersion = $Version
+        generatedAt   = (Get-Date).ToUniversalTime().ToString("o")
+        tools         = $ManifestTools
+    }
+    $manifestJson = $manifestObj | ConvertTo-Json -Depth 6
+    [System.IO.File]::WriteAllText($ManifestPath, $manifestJson, (New-Object System.Text.UTF8Encoding($false)))
+}
 
 foreach ($t in $Tools) {
     $targetDir = Join-Path $ToolsRoot $t.Folder
@@ -155,89 +169,139 @@ foreach ($t in $Tools) {
 
         if ($alreadyCurrent) {
             Write-Host "  [SKIP] $($t.Name) $tag (already bundled)" -ForegroundColor DarkGray
+            $sizeMb = [Math]::Round((Get-Item $finalExe).Length / 1MB, 2)
+            $Summary += [PSCustomObject]@{ Id = $t.Id; Version = $tag; ExeMb = $sizeMb; Status = "SKIP" }
         } else {
-            Write-Host "  [GET ] $($t.Name) $tag -> $($asset.name)" -ForegroundColor Green
             $ext = [System.IO.Path]::GetExtension($asset.name)
-            $tmpFile = Join-Path ([System.IO.Path]::GetTempPath()) ("ferrowin_bnd_" + $t.Id + "_" + [Guid]::NewGuid().ToString("N") + $ext)
-
-            $dlArgs = @("-sSL", "--fail", "-o", $tmpFile)
-            if (-not [string]::IsNullOrWhiteSpace($Token)) {
-                $dlArgs += @("-H", "Authorization: Bearer $Token")
-            }
-            $dlArgs += @("-H", "User-Agent: FerroWin-BundleBuilder/$Version", $asset.browser_download_url)
-            & curl.exe @dlArgs
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $tmpFile) -or (Get-Item $tmpFile).Length -eq 0) {
-                throw "Download failed for $($asset.browser_download_url)"
-            }
-
-            if ($ext -ieq ".zip") {
-                $tmpExt = Join-Path ([System.IO.Path]::GetTempPath()) ("ferrowin_ext_" + $t.Id + "_" + [Guid]::NewGuid().ToString("N"))
-                New-Item -ItemType Directory -Force -Path $tmpExt | Out-Null
-                [System.IO.Compression.ZipFile]::ExtractToDirectory($tmpFile, $tmpExt)
-
-                $allExes = Get-ChildItem -Path $tmpExt -Filter "*.exe" -Recurse -File
-                $srcExe = $allExes | Where-Object { $_.Name -ieq $t.Exe } | Select-Object -First 1
-                if (-not $srcExe -and $t.Id -eq "kanata") {
-                    $srcExe = $allExes | Where-Object { $_.Name -like "kanata*.exe" } |
-                        Sort-Object @{E={ if ($_.Name -match "wintype") {1} else {0} }}, @{E={ if ($_.Name -match "cmd") {1} else {0} }}, @{E={$_.Name.Length}} |
-                        Select-Object -First 1
-                }
-                if (-not $srcExe) {
-                    $srcExe = $allExes | Where-Object { $_.BaseName -match [Regex]::Escape([System.IO.Path]::GetFileNameWithoutExtension($t.Exe)) } | Select-Object -First 1
-                }
-                if (-not $srcExe) {
-                    throw "Could not find $($t.Exe) inside $($asset.name)"
-                }
-
-                Copy-Item -Path $srcExe.FullName -Destination $finalExe -Force
-
-                if (-not $t.Cli) {
-                    $srcDir = $srcExe.DirectoryName
-                    Get-ChildItem -Path $srcDir -Filter "*.dll" -File | ForEach-Object {
-                        Copy-Item -Path $_.FullName -Destination (Join-Path $targetDir $_.Name) -Force
-                    }
-                    foreach ($cp in $t.Companions) {
-                        Get-ChildItem -Path $srcDir -Filter $cp -File | ForEach-Object {
-                            Copy-Item -Path $_.FullName -Destination (Join-Path $targetDir $_.Name) -Force
-                        }
-                    }
-                }
-
-                Remove-Item -Path $tmpExt -Recurse -Force -ErrorAction SilentlyContinue
-            } else {
-                Copy-Item -Path $tmpFile -Destination $finalExe -Force
-            }
-
-            Remove-Item -Path $tmpFile -Force -ErrorAction SilentlyContinue
-
-            if ($t.Id -eq "kanata") {
-                Ensure-KanataConfig $targetDir
-            }
+            $tmpFile = Join-Path ([System.IO.Path]::GetTempPath()) ("ferrowin_bnd_" + $t.Id + $ext)
+            $PendingDownloads += @{ Tool = $t; Tag = $tag; Asset = $asset; TargetDir = $targetDir; FinalExe = $finalExe; RelPath = $relPath; TmpFile = $tmpFile; Ext = $ext }
         }
-
-        $ManifestTools[$t.Id] = [ordered]@{
-            version      = $tag
-            assetName    = $asset.name
-            relativePath = $relPath
-            installedAt  = (Get-Date).ToUniversalTime().ToString("o")
-        }
-
-        $sizeMb = [Math]::Round((Get-Item $finalExe).Length / 1MB, 2)
-        $Summary += [PSCustomObject]@{ Id = $t.Id; Version = $tag; ExeMb = $sizeMb; Status = "OK" }
     } catch {
-        Write-Host "  [FAIL] $($t.Name): $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "  [FAIL] $($t.Name) (resolve): $($_.Exception.Message)" -ForegroundColor Red
         $Failed += "$($t.Id): $($_.Exception.Message)"
         $Summary += [PSCustomObject]@{ Id = $t.Id; Version = "-"; ExeMb = 0; Status = "FAIL" }
     }
 }
 
-$manifestObj = [ordered]@{
-    bundleVersion = $Version
-    generatedAt   = (Get-Date).ToUniversalTime().ToString("o")
-    tools         = $ManifestTools
+# Download pending assets in parallel batches of 2 with resume, stall protection & retries.
+$MaxParallel = 2
+$Active = @()
+$Queue = New-Object System.Collections.Queue
+foreach ($item in $PendingDownloads) { $Queue.Enqueue($item) }
+
+function Complete-DownloadItem($entry) {
+    $t = $entry.Tool
+    $tmpFile = $entry.TmpFile
+    try {
+        $entry.Proc.WaitForExit()
+        $exitCode = $entry.Proc.ExitCode
+        if ($exitCode -ne 0 -or -not (Test-Path $tmpFile) -or (Get-Item $tmpFile).Length -eq 0) {
+            throw "curl exited with code $exitCode"
+        }
+
+        if ($entry.Ext -ieq ".zip") {
+            $tmpExt = Join-Path ([System.IO.Path]::GetTempPath()) ("ferrowin_ext_" + $t.Id + "_" + [Guid]::NewGuid().ToString("N"))
+            New-Item -ItemType Directory -Force -Path $tmpExt | Out-Null
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($tmpFile, $tmpExt)
+
+            $allExes = Get-ChildItem -Path $tmpExt -Filter "*.exe" -Recurse -File
+            $srcExe = $allExes | Where-Object { $_.Name -ieq $t.Exe } | Select-Object -First 1
+            if (-not $srcExe -and $t.Id -eq "kanata") {
+                $srcExe = $allExes | Where-Object { $_.Name -like "kanata*.exe" } |
+                    Sort-Object @{E={ if ($_.Name -match "wintype") {1} else {0} }}, @{E={ if ($_.Name -match "cmd") {1} else {0} }}, @{E={$_.Name.Length}} |
+                    Select-Object -First 1
+            }
+            if (-not $srcExe) {
+                $srcExe = $allExes | Where-Object { $_.BaseName -match [Regex]::Escape([System.IO.Path]::GetFileNameWithoutExtension($t.Exe)) } | Select-Object -First 1
+            }
+            if (-not $srcExe) {
+                $msi = Get-ChildItem -Path $tmpExt -Filter "*.msi" -Recurse -File | Select-Object -First 1
+                if ($msi) {
+                    $tmpMsi = Join-Path $tmpExt "_msi_extracted"
+                    New-Item -ItemType Directory -Force -Path $tmpMsi | Out-Null
+                    Write-Host "  [MSI ] Extracting portable payload from $($msi.Name)..." -ForegroundColor Cyan
+                    $mp = Start-Process -FilePath "msiexec.exe" -ArgumentList "/a `"$($msi.FullName)`" /qn TARGETDIR=`"$tmpMsi`"" -Wait -NoNewWindow -PassThru
+                    if ($mp.ExitCode -eq 0) {
+                        $allExes = Get-ChildItem -Path $tmpMsi -Filter "*.exe" -Recurse -File
+                        $srcExe = $allExes | Where-Object { $_.Name -ieq $t.Exe } | Select-Object -First 1
+                        if (-not $srcExe) {
+                            $srcExe = $allExes | Where-Object { $_.BaseName -match [Regex]::Escape([System.IO.Path]::GetFileNameWithoutExtension($t.Exe)) } | Select-Object -First 1
+                        }
+                    }
+                }
+            }
+            if (-not $srcExe) {
+                throw "Could not find $($t.Exe) inside $($entry.Asset.name)"
+            }
+
+            Copy-Item -Path $srcExe.FullName -Destination $entry.FinalExe -Force
+
+            if (-not $t.Cli) {
+                $srcDir = $srcExe.DirectoryName
+                Get-ChildItem -Path $srcDir -Filter "*.dll" -File | ForEach-Object {
+                    Copy-Item -Path $_.FullName -Destination (Join-Path $entry.TargetDir $_.Name) -Force
+                }
+                foreach ($cp in $t.Companions) {
+                    Get-ChildItem -Path $srcDir -Filter $cp -File | ForEach-Object {
+                        Copy-Item -Path $_.FullName -Destination (Join-Path $entry.TargetDir $_.Name) -Force
+                    }
+                }
+            }
+
+            Remove-Item -Path $tmpExt -Recurse -Force -ErrorAction SilentlyContinue
+        } else {
+            Copy-Item -Path $tmpFile -Destination $entry.FinalExe -Force
+        }
+
+        Remove-Item -Path $tmpFile -Force -ErrorAction SilentlyContinue
+        if ($t.Id -eq "kanata") { Ensure-KanataConfig $entry.TargetDir }
+
+        $script:ManifestTools[$t.Id] = [ordered]@{
+            version      = $entry.Tag
+            assetName    = $entry.Asset.name
+            relativePath = $entry.RelPath
+            installedAt  = (Get-Date).ToUniversalTime().ToString("o")
+        }
+        Save-ManifestNow
+
+        $sizeMb = [Math]::Round((Get-Item $entry.FinalExe).Length / 1MB, 2)
+        Write-Host "  [DONE] $($t.Name) $($entry.Tag) ($sizeMb MB)" -ForegroundColor Green
+        $script:Summary += [PSCustomObject]@{ Id = $t.Id; Version = $entry.Tag; ExeMb = $sizeMb; Status = "OK" }
+    } catch {
+        Write-Host "  [FAIL] $($t.Name): $($_.Exception.Message)" -ForegroundColor Red
+        $script:Failed += "$($t.Id): $($_.Exception.Message)"
+        $script:Summary += [PSCustomObject]@{ Id = $t.Id; Version = "-"; ExeMb = 0; Status = "FAIL" }
+    }
 }
-$manifestJson = $manifestObj | ConvertTo-Json -Depth 6
-[System.IO.File]::WriteAllText($ManifestPath, $manifestJson, (New-Object System.Text.UTF8Encoding($false)))
+
+Write-Host "  Downloading $($Queue.Count) pending tool(s) with concurrency=$MaxParallel..." -ForegroundColor Cyan
+while ($Queue.Count -gt 0 -or $Active.Count -gt 0) {
+    while ($Queue.Count -gt 0 -and $Active.Count -lt $MaxParallel) {
+        $item = $Queue.Dequeue()
+        $mb = [Math]::Round($item.Asset.size / 1MB, 1)
+        $resumeFlag = if (Test-Path $item.TmpFile) { "-C - " } else { "" }
+        Write-Host "  [GET ] $($item.Tool.Name) $($item.Tag) ($mb MB) -> $($item.Asset.name)" -ForegroundColor Yellow
+        $argStr = "-sSL --fail --retry 5 --retry-delay 3 --connect-timeout 20 --speed-limit 5120 --speed-time 45 $resumeFlag-o `"$($item.TmpFile)`" `"$($item.Asset.browser_download_url)`""
+        $p = Start-Process -FilePath "curl.exe" -ArgumentList $argStr -NoNewWindow -PassThru
+        # Access Handle early so PowerShell 5.1 preserves ExitCode reliably after exit.
+        $null = $p.Handle
+        $item.Proc = $p
+        $Active += $item
+    }
+
+    Start-Sleep -Milliseconds 700
+    $stillRunning = @()
+    foreach ($entry in $Active) {
+        if ($entry.Proc.HasExited) {
+            Complete-DownloadItem $entry
+        } else {
+            $stillRunning += $entry
+        }
+    }
+    $Active = $stillRunning
+}
+
+Save-ManifestNow
 
 Write-Host "`nBundled Summary ($($ManifestTools.Count)/$($Tools.Count)):" -ForegroundColor Cyan
 $Summary | Format-Table -AutoSize

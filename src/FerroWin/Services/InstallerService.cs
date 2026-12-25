@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -181,6 +182,30 @@ public sealed class InstallerService
                 ZipFile.ExtractToDirectory(tempFile, tempExtractDir, overwriteFiles: true);
 
                 var exeSource = FindPrimaryExecutable(tempExtractDir, tool);
+                if (exeSource is null)
+                {
+                    var msiFile = Directory.EnumerateFiles(tempExtractDir, "*.msi", SearchOption.AllDirectories).FirstOrDefault();
+                    if (msiFile is not null)
+                    {
+                        var tempMsiDir = Path.Combine(tempExtractDir, "_msi_extracted");
+                        Directory.CreateDirectory(tempMsiDir);
+                        _log.Info(tool.Name, $"Extracting portable payload from {Path.GetFileName(msiFile)}...");
+                        using var msiProc = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = "msiexec.exe",
+                            Arguments = $"/a \"{msiFile}\" /qn TARGETDIR=\"{tempMsiDir}\"",
+                            UseShellExecute = false,
+                            CreateNoWindow = true
+                        });
+                        if (msiProc is not null)
+                        {
+                            using var msiCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                            msiCts.CancelAfter(TimeSpan.FromSeconds(60));
+                            await msiProc.WaitForExitAsync(msiCts.Token);
+                        }
+                        exeSource = FindPrimaryExecutable(tempMsiDir, tool);
+                    }
+                }
                 if (exeSource is null)
                 {
                     var err = $"Could not locate {tool.ExeName} inside {selected.Name}.";
