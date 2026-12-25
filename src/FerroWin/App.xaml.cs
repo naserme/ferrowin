@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using FerroWin.Catalog;
@@ -39,10 +40,18 @@ public partial class App : Application
             using var probeWatchdog = new WatchdogService(config, log, fallback);
             probeWatchdog.RefreshStaticStatus();
 
+            var ver = Assembly.GetExecutingAssembly().GetName().Version;
+            var appVersion = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.1.0";
+            var bundledRoot = ConfigService.GetBundledToolsRoot();
+            var bundledCount = ToolCatalog.All.Count(t => ConfigService.IsBundledTool(t, bundledRoot));
+
             var snapshot = new
             {
                 timestamp = DateTimeOffset.Now,
+                appVersion,
                 installRoot = config.InstallRoot,
+                bundledToolsRoot = bundledRoot,
+                bundledCount,
                 rustSuiteRamMb = probeWatchdog.RustSuiteRamMb,
                 windowsShellRamMb = probeWatchdog.WindowsShellRamMb,
                 tools = ToolCatalog.All.Select(t =>
@@ -55,6 +64,7 @@ public partial class App : Application
                         category = t.Category.ToString(),
                         mode = t.Mode.ToString(),
                         installed = s.InstallPath is not null,
+                        bundled = ConfigService.IsBundledTool(t, bundledRoot),
                         installPath = s.InstallPath,
                         version = s.InstalledVersion,
                         status = s.Status.ToString(),
@@ -80,10 +90,11 @@ public partial class App : Application
         }
 
         var installer = new InstallerService(log);
+        var updateChecker = new UpdateCheckerService(log);
         _watchdog = new WatchdogService(config, log, fallback);
         _tray = new TrayService();
 
-        _mainWindow = new MainWindow(configService, config, log, installer, fallback, _watchdog, _tray);
+        _mainWindow = new MainWindow(configService, config, log, installer, updateChecker, fallback, _watchdog, _tray);
 
         _tray.OpenRequested += () => ShowDashboard();
         _tray.ApplySuiteRequested += async () =>

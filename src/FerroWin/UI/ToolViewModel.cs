@@ -17,6 +17,9 @@ public sealed class ToolViewModel : INotifyPropertyChanged
     private double _installProgress;
     private bool _isInstalling;
     private int _restartCount;
+    private string? _latestVersion;
+    private bool _hasUpdate;
+    private bool _isBundled;
 
     public ToolDefinition Definition { get; }
 
@@ -92,8 +95,62 @@ public sealed class ToolViewModel : INotifyPropertyChanged
         _ => MakeBrush(0x4B, 0x55, 0x63)
     };
 
-    public string InstallButtonText => _status == ToolStatus.NotInstalled ? "Install" : "Update";
+    public string InstallButtonText =>
+        _hasUpdate && !string.IsNullOrWhiteSpace(_latestVersion)
+            ? $"Update to {_latestVersion}"
+            : _status == ToolStatus.NotInstalled
+                ? "Install"
+                : "Reinstall";
+
     public string StartButtonText => Definition.Mode == ToolMode.Daemon ? "Start" : "Launch";
+
+    public string? LatestVersion
+    {
+        get => _latestVersion;
+        set
+        {
+            if (_latestVersion != value)
+            {
+                _latestVersion = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(UpdateBadgeText));
+                OnPropertyChanged(nameof(InstallButtonText));
+            }
+        }
+    }
+
+    public bool HasUpdate
+    {
+        get => _hasUpdate;
+        set
+        {
+            if (_hasUpdate != value)
+            {
+                _hasUpdate = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(UpdateBadgeText));
+                OnPropertyChanged(nameof(InstallButtonText));
+            }
+        }
+    }
+
+    public string UpdateBadgeText =>
+        _hasUpdate && !string.IsNullOrWhiteSpace(_latestVersion)
+            ? $"UPDATE: {_versionText} -> {_latestVersion}"
+            : string.Empty;
+
+    public bool IsBundled
+    {
+        get => _isBundled;
+        set
+        {
+            if (_isBundled != value)
+            {
+                _isBundled = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public string VersionText
     {
@@ -155,6 +212,8 @@ public sealed class ToolViewModel : INotifyPropertyChanged
         RestartCount = state.RestartCount;
         Status = state.Status;
         VersionText = state.InstalledVersion ?? "—";
+        IsBundled = FerroWin.Services.ConfigService.IsBundledTool(Definition);
+        OnPropertyChanged(nameof(UpdateBadgeText));
         RamText = state.WorkingSetMb > 0 ? $"{state.WorkingSetMb:0.0} MB" : (IsCli ? "0 MB idle" : "—");
         StatusDetail = state.Status switch
         {

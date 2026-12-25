@@ -105,6 +105,9 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="FerroWin" FontSize="22" FontWeight="Bold" Foreground="#F9FAFB" />
                         <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AppVersionBadge" Text="v1.1.0" FontSize="10" FontWeight="Bold" Foreground="#4ADE80" />
+                        </Border>
+                        <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="6,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="RUST SUITE SUPERVISOR" FontSize="10" FontWeight="Bold" Foreground="#7AA2F7" />
                         </Border>
                     </StackPanel>
@@ -141,6 +144,8 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="CheckUpdatesBtn" Content="Check Updates" Style="{StaticResource ActionButton}" Margin="0,0,8,0" Click="CheckUpdatesBtn_Click" />
+                        <Button x:Name="UpdateAllBtn" Content="Update All (0)" Style="{StaticResource ActionButton}" Background="#B45309" BorderBrush="#F59E0B" Foreground="#FFFBEB" Margin="0,0,8,0" Visibility="Collapsed" Click="UpdateAllBtn_Click" />
                         <Button x:Name="ApplySuiteBtn" Content="Apply Enabled Suite" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="ApplySuiteBtn_Click" />
                         <Button x:Name="EmergencyBtn" Content="Emergency Restore Windows Defaults" Style="{StaticResource DangerButton}" Click="EmergencyBtn_Click" />
                     </StackPanel>
@@ -186,7 +191,15 @@
                                         <Border Background="#1F2432" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CategoryBadge}" FontSize="9.5" FontWeight="Bold" Foreground="#7AA2F7" />
                                         </Border>
+                                        <Border Background="#052E16" BorderBrush="#16A34A" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding IsBundled, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="OFFLINE READY" FontSize="9" FontWeight="Bold" Foreground="#4ADE80" />
+                                        </Border>
                                         <TextBlock Text="{Binding VersionText}" FontSize="11" Foreground="#6B7280" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <Border Background="#451A03" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding UpdateBadgeText}" FontSize="9.5" FontWeight="Bold" Foreground="#FCD34D" />
+                                        </Border>
                                     </StackPanel>
                                     <TextBlock Text="{Binding ReplacesText}" FontSize="11.5" Foreground="#93C5FD" Margin="0,2,0,0" />
                                     <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,2,0,0" />

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -18,6 +19,7 @@ public partial class MainWindow : Window
     private readonly AppConfig _config;
     private readonly LogService _log;
     private readonly InstallerService _installer;
+    private readonly UpdateCheckerService _updateChecker;
     private readonly FallbackService _fallback;
     private readonly WatchdogService _watchdog;
     private readonly TrayService _tray;
@@ -33,6 +35,7 @@ public partial class MainWindow : Window
         AppConfig config,
         LogService log,
         InstallerService installer,
+        UpdateCheckerService updateChecker,
         FallbackService fallback,
         WatchdogService watchdog,
         TrayService tray)
@@ -43,12 +46,19 @@ public partial class MainWindow : Window
         _config = config;
         _log = log;
         _installer = installer;
+        _updateChecker = updateChecker;
         _fallback = fallback;
         _watchdog = watchdog;
         _tray = tray;
 
+        var ver = Assembly.GetExecutingAssembly().GetName().Version;
+        AppVersionBadge.Text = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.1.0";
+
         ToolsList.ItemsSource = _filteredViewModels;
-        InstallRootText.Text = $"Install Root: {_config.InstallRoot}";
+        var bundledRoot = ConfigService.GetBundledToolsRoot();
+        InstallRootText.Text = ConfigService.HasBundledTools(bundledRoot)
+            ? $"Bundled Tools: {bundledRoot} (Offline Ready)"
+            : $"Install Root: {_config.InstallRoot}";
         LogPathText.Text = _log.LogFilePath;
         StartWithWindowsBox.IsChecked = PathAndStartupService.IsStartWithWindowsEnabled();
 
@@ -128,7 +138,8 @@ public partial class MainWindow : Window
 
             if (cliUpdated && _config.AddCliToUserPath)
             {
-                PathAndStartupService.EnsureUserPathContains(Path.Combine(_config.InstallRoot, "RustCliBin"), _log);
+                var cliRoot = ConfigService.GetEffectiveInstallRoot(_config.InstallRoot);
+                PathAndStartupService.EnsureUserPathContains(Path.Combine(cliRoot, "RustCliBin"), _log);
             }
 
             _watchdog.RefreshStaticStatus();
@@ -294,6 +305,67 @@ public partial class MainWindow : Window
         _log.Info("UI", "Refreshed status and RAM usage.");
     }
 
+    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesBtn.IsEnabled = false;
+        CheckUpdatesBtn.Content = "Checking...";
+        try
+        {
+            var progress = new Progress<(int Done, int Total)>(p =>
+                CheckUpdatesBtn.Content = $"Checking {p.Done}/{p.Total}...");
+            var results = await _updateChecker.CheckAllAsync(_config.InstallRoot, ConfigService.GetBundledToolsRoot(), progress);
+
+            foreach (var info in results)
+            {
+                var vm = _allViewModels.FirstOrDefault(v => v.Id.Equals(info.ToolId, StringComparison.OrdinalIgnoreCase));
+                if (vm is not null)
+                {
+                    vm.LatestVersion = info.LatestVersion;
+                    vm.HasUpdate = info.HasUpdate;
+                }
+            }
+
+            UpdateAvailableCountBadge();
+        }
+        finally
+        {
+            CheckUpdatesBtn.Content = "Check Updates";
+            CheckUpdatesBtn.IsEnabled = true;
+        }
+    }
+
+    private async void UpdateAllBtn_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateAllBtn.IsEnabled = false;
+        try
+        {
+            var toUpdate = _allViewModels.Where(v => v.HasUpdate).ToList();
+            foreach (var vm in toUpdate)
+            {
+                await InstallSingleToolAsync(vm);
+            }
+            UpdateAvailableCountBadge();
+        }
+        finally
+        {
+            UpdateAllBtn.IsEnabled = true;
+        }
+    }
+
+    private void UpdateAvailableCountBadge()
+    {
+        var count = _allViewModels.Count(v => v.HasUpdate);
+        if (count > 0)
+        {
+            UpdateAllBtn.Content = $"Update All ({count})";
+            UpdateAllBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UpdateAllBtn.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private async void InstallToolBtn_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string id })
@@ -309,17 +381,32 @@ public partial class MainWindow : Window
         if (vm.IsInstalling)
             return;
 
+        var wasRunning = vm.Status == ToolStatus.Running;
         vm.IsInstalling = true;
         vm.InstallProgress = 0;
+
+        if (wasRunning)
+        {
+            _log.Info(vm.Name, "Stopping running instance before applying update...");
+            _watchdog.StopTool(vm.Definition);
+            await Task.Delay(400);
+        }
+
         _watchdog.MarkInstalling(vm.Id, true);
 
         try
         {
             var progress = new Progress<double>(pct => vm.InstallProgress = pct);
             var res = await _installer.InstallOrUpdateAsync(vm.Definition, _config.InstallRoot, progress);
-            if (res.Success && vm.Definition.Mode == ToolMode.CliUtility && _config.AddCliToUserPath)
+            if (res.Success)
             {
-                PathAndStartupService.EnsureUserPathContains(Path.Combine(_config.InstallRoot, "RustCliBin"), _log);
+                vm.HasUpdate = false;
+                vm.LatestVersion = res.Version;
+                if (vm.Definition.Mode == ToolMode.CliUtility && _config.AddCliToUserPath)
+                {
+                    var cliRoot = ConfigService.GetEffectiveInstallRoot(_config.InstallRoot);
+                    PathAndStartupService.EnsureUserPathContains(Path.Combine(cliRoot, "RustCliBin"), _log);
+                }
             }
         }
         finally
@@ -327,6 +414,12 @@ public partial class MainWindow : Window
             vm.IsInstalling = false;
             _watchdog.MarkInstalling(vm.Id, false);
             _watchdog.RefreshStaticStatus();
+            UpdateAvailableCountBadge();
+
+            if (wasRunning && vm.Definition.Mode != ToolMode.CliUtility)
+            {
+                _watchdog.StartTool(vm.Definition, monitor: true);
+            }
         }
     }
 
