@@ -46,7 +46,7 @@ $ExcludedTokens = @(
 
 # Exact catalog synchronized with src/FerroWin/Catalog/ToolCatalog.cs
 $Tools = @(
-    @{ Id="smooth";            Name="Smooth";            Repo="fursonek/smooth";            Folder="Smooth";          Exe="smooth.exe";            Regex='^smooth\.exe$';                                          Cli=$false; Companions=@() },
+    @{ Id="smooth";            Name="Smooth (Custom)";   Repo="naserme/smooth-custom";      Folder="Smooth";          Exe="smooth.exe";            Regex='^smooth\.exe$';                                          Cli=$false; Companions=@() },
     @{ Id="komorebi";          Name="Komorebi";          Repo="LGUG2Z/komorebi";            Folder="Komorebi";        Exe="komorebi.exe";          Regex='^komorebi-.*-x86_64-pc-windows-msvc\.zip$';              Cli=$false; Companions=@("komorebic*.exe","komorebi-bar.exe") },
     @{ Id="whkd";              Name="whkd";              Repo="LGUG2Z/whkd";                Folder="whkd";            Exe="whkd.exe";              Regex='^whkd-.*-x86_64-pc-windows-msvc\.zip$';                  Cli=$false; Companions=@() },
     @{ Id="ropy";              Name="Ropy";              Repo="weihyo/ropy";                Folder="Ropy";            Exe="ropy.exe";              Regex='^ropy-x86_64-pc-windows-msvc\.zip$';                       Cli=$false; Companions=@() },
@@ -284,7 +284,9 @@ while ($Queue.Count -gt 0 -or $Active.Count -gt 0) {
         $mb = [Math]::Round($item.Asset.size / 1MB, 1)
         $resumeFlag = if (Test-Path $item.TmpFile) { "-C - " } else { "" }
         Write-Host "  [GET ] $($item.Tool.Name) $($item.Tag) ($mb MB) -> $($item.Asset.name)" -ForegroundColor Yellow
-        $argStr = "-sSL --fail --retry 5 --retry-delay 3 --connect-timeout 20 --speed-limit 5120 --speed-time 45 $resumeFlag-o `"$($item.TmpFile)`" `"$($item.Asset.browser_download_url)`""
+        $dlUrl = if (-not [string]::IsNullOrWhiteSpace($Token) -and -not [string]::IsNullOrWhiteSpace($item.Asset.url)) { $item.Asset.url } else { $item.Asset.browser_download_url }
+        $authPart = if (-not [string]::IsNullOrWhiteSpace($Token) -and -not [string]::IsNullOrWhiteSpace($item.Asset.url)) { "-H `"Authorization: Bearer $Token`" -H `"Accept: application/octet-stream`" " } else { "" }
+        $argStr = "-sSL --fail --retry 5 --retry-delay 3 --connect-timeout 20 --speed-limit 5120 --speed-time 45 $authPart$resumeFlag-o `"$($item.TmpFile)`" `"$dlUrl`""
         $p = Start-Process -FilePath "curl.exe" -ArgumentList $argStr -NoNewWindow -PassThru
         # Access Handle early so PowerShell 5.1 preserves ExitCode reliably after exit.
         $null = $p.Handle

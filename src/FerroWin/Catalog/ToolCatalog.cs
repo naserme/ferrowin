@@ -26,12 +26,12 @@ public static class ToolCatalog
         new()
         {
             Id = "smooth",
-            Name = "Smooth",
+            Name = "Smooth (Custom)",
             ReplacesWindowsTool = "Taskbar, Start Menu, Alt+Tab, Quick Settings & Clipboard",
-            Description = "Ultra-light native Rust shell for Windows 11 with a floating glass bar, dynamic pill, and built-in taskbar guard.",
+            Description = "Custom Smooth v0.5.0+ Rust shell for Windows 11 with Start Menu folders, icon drag-reordering, and customizable Win+A Action Center.",
             Category = ToolCategory.ShellAndDaemon,
             Mode = ToolMode.Daemon,
-            GitHubRepo = "fursonek/smooth",
+            GitHubRepo = "naserme/smooth-custom",
             FolderName = "Smooth",
             ExeName = "smooth.exe",
             ProcessName = "smooth",

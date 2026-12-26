@@ -69,7 +69,7 @@ flowchart TD
 
 | ردیف | نام پروژه | مخزن گیت‌هاب | جایگزین در ویندوز | رم تقریبی | رفتار هنگام کرش (Fallback) |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| ۱ | **Smooth** | [fursonek/smooth](https://github.com/fursonek/smooth) | تسک‌بار، منوی استارت، Alt+Tab، Quick Settings و کلیپ‌بورد | ~25 MB | اجرای `smooth.exe --restore`، اطمینان از اجرای `explorer.exe` و نمایش مجدد تسک‌بار اصلی ویندوز. |
+| ۱ | **Smooth (Custom)** | [naserme/smooth-custom](https://github.com/naserme/smooth-custom) *(فورک [fursonek/smooth](https://github.com/fursonek/smooth))* | تسک‌بار، منوی استارت، Alt+Tab، Quick Settings و کلیپ‌بورد | ~25 MB | اجرای `smooth.exe --restore`، اطمینان از اجرای `explorer.exe` و نمایش مجدد تسک‌بار اصلی ویندوز. شامل فولدرهای منوی Start، جابجایی آیکون‌ها و اکشن بار ۲۴گزینه‌ای `Win+A`. |
 | ۲ | **Komorebi** | [LGUG2Z/komorebi](https://github.com/LGUG2Z/komorebi) | Snap Layouts / مدیریت پنجره‌ها | ~18 MB | توقف کامل `komorebic` و `komorebi` و بازگشت پنجره‌ها به حالت شناور عادی ویندوز. |
 | ۳ | **whkd** | [LGUG2Z/whkd](https://github.com/LGUG2Z/whkd) | شورتکات‌های سراسری / PowerToys Shortcuts | ~6 MB | توقف تمیز فرآیند و فعال ماندن شورتکات‌های اصلی ویندوز. |
 | ۴ | **Ropy** | [weihyo/ropy](https://github.com/weihyo/ropy) | تاریخچه کلیپ‌بورد (`Win+V`) | ~20 MB | توقف تمیز و بازگشت `Win+V` بومی ویندوز. |

@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- **Smooth Custom (`naserme/smooth-custom`) Integration:** Switched the `smooth` catalog entry to our custom Smooth `v0.5.0+` build featuring Start Menu folders (2×2 preview grid), **Start Menu icon & folder drag-and-drop / menu reordering**, and a customizable **24-option Windows Action Center (`Win + A`)**.
+- **Automatic GitHub CLI Auth & Private Release Asset Downloads (`GitHubAuthHelper`):** Falls back to `gh auth token` (cached once per process, 2s timeout) when `GITHUB_TOKEN` is unset, and downloads assets via the GitHub Release Asset API (`Accept: application/octet-stream`) when authenticated so both **private** (`naserme/smooth-custom`) and **public** repositories install and update seamlessly.
+
+---
+
 ## [1.2.1] - 2026-12-26
 
 ### Fixed

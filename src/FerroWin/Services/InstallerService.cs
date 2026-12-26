@@ -33,13 +33,13 @@ public sealed class InstallerService
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FerroWin", "1.1.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FerroWin", "1.3.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
-        var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+        var token = GitHubAuthHelper.ResolveToken();
         if (!string.IsNullOrWhiteSpace(token))
         {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
         return client;
@@ -133,15 +133,16 @@ public sealed class InstallerService
                 return new InstallResult(false, null, null, err);
             }
 
-            var candidates = new List<(string Name, string Url, long Size)>();
+            var candidates = new List<(string Name, string Url, string? ApiUrl, long Size)>();
             foreach (var asset in assetsProp.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var np) ? np.GetString() : null;
                 var url = asset.TryGetProperty("browser_download_url", out var up) ? up.GetString() : null;
+                var apiUrl = asset.TryGetProperty("url", out var ap) ? ap.GetString() : null;
                 var size = asset.TryGetProperty("size", out var sp) && sp.TryGetInt64(out var sz) ? sz : 0;
                 if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(url))
                 {
-                    candidates.Add((name, url, size));
+                    candidates.Add((name, url, apiUrl, size));
                 }
             }
 
@@ -158,7 +159,7 @@ public sealed class InstallerService
 
             var ext = Path.GetExtension(selected.Name);
             tempFile = Path.Combine(Path.GetTempPath(), $"ferrowin_{tool.Id}_{Guid.NewGuid():N}{ext}");
-            await DownloadToFileAsync(selected.Url, tempFile, selected.Size, progress, ct);
+            await DownloadToFileAsync(selected.Url, selected.ApiUrl, tempFile, selected.Size, progress, ct);
 
             var fileInfo = new FileInfo(tempFile);
             if (!fileInfo.Exists || fileInfo.Length == 0)
@@ -269,13 +270,24 @@ public sealed class InstallerService
     }
 
     private async Task DownloadToFileAsync(
-        string url,
+        string browserUrl,
+        string? assetApiUrl,
         string destinationPath,
         long knownSize,
         IProgress<double>? progress,
         CancellationToken ct)
     {
-        using var resp = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        var hasAuth = _httpClient.DefaultRequestHeaders.Authorization is not null;
+        var targetUrl = hasAuth && !string.IsNullOrWhiteSpace(assetApiUrl) ? assetApiUrl : browserUrl;
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, targetUrl);
+        if (hasAuth && !string.IsNullOrWhiteSpace(assetApiUrl))
+        {
+            req.Headers.Accept.Clear();
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
+        }
+
+        using var resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         resp.EnsureSuccessStatusCode();
 
         var totalBytes = resp.Content.Headers.ContentLength ?? knownSize;

@@ -137,6 +137,7 @@ internal static class Program
         Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Full).Count == 27, "Full preset should include all 27 tools");
         Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Recommended).Count >= 5, "Recommended preset should include core tools");
         Assert(ToolCatalog.GetPresetToolIds(SuitePreset.Minimal).Count >= 3, "Minimal preset should include minimal tools");
+        Assert(ToolCatalog.FindById("smooth")?.GitHubRepo == "naserme/smooth-custom", "Smooth should track naserme/smooth-custom");
     }
 
     private static void TestAssetRegexMatching()
@@ -494,6 +495,6 @@ internal static class Program
         Assert(!smooth.MatchesSearch("snipping"), "Smooth should not match 'snipping'");
         Assert(jiffshot.MatchesSearch("snipping"), "Jiffshot should match 'snipping'");
         Assert(arke.MatchesSearch("explorer"), "Arke should match 'explorer'");
-        Assert(smooth.Monogram == "SM", $"Expected SM monogram, got {smooth.Monogram}");
+        Assert(smooth.Monogram == "SC", $"Expected SC monogram for Smooth (Custom), got {smooth.Monogram}");
     }
 }
