@@ -28,7 +28,7 @@ public static class ToolCatalog
             Id = "smooth",
             Name = "Smooth (Custom)",
             ReplacesWindowsTool = "Taskbar, Start Menu, Alt+Tab, Quick Settings & Clipboard",
-            Description = "Custom Smooth v0.5.0+ Rust shell for Windows 11 with Start Menu folders, icon drag-reordering, and customizable Win+A Action Center.",
+            Description = "Public GPL-3.0 fork of Smooth v0.5.0 with Start folders & drag-reordering, two-way Windows 11 Start sync, Jump Lists, 24-option Win+A Action Center, Chrome multi-profile fix, and live ENG/PER keyboard layout switcher.",
             Category = ToolCategory.ShellAndDaemon,
             Mode = ToolMode.Daemon,
             GitHubRepo = "naserme/smooth-custom",

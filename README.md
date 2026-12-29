@@ -69,7 +69,7 @@ All binaries are fetched straight from their **official upstream GitHub Releases
 
 | # | Project | Upstream Repo | Replaces in Windows | Est. Idle RAM | Crash Fallback Behavior |
 | :-: | :--- | :--- | :--- | :---: | :--- |
-| 1 | **Smooth (Custom)** | [naserme/smooth-custom](https://github.com/naserme/smooth-custom) *(fork of [fursonek/smooth](https://github.com/fursonek/smooth))* | Taskbar, Start Menu, Alt+Tab, Quick Settings & Clipboard | ~25 MB | Runs `smooth.exe --restore`, ensures `explorer.exe` is running, and restores native taskbar visibility. Includes Start folders, icon drag-reordering & 24-option `Win+A` Action Center. |
+| 1 | **Smooth (Custom)** | [naserme/smooth-custom](https://github.com/naserme/smooth-custom) *(public GPL-3.0 fork of [fursonek/smooth](https://github.com/fursonek/smooth))* | Taskbar, Start Menu, Alt+Tab, Quick Settings & Clipboard | ~25 MB | Runs `smooth.exe --restore`, ensures `explorer.exe` is running, and restores native taskbar visibility. Includes Start folders & drag-reordering, two-way Windows 11 Start sync, Jump Lists, Explorer right-click pin, 24-option `Win+A` Action Center, Chrome multi-profile fix & live `ENG`/`PER` keyboard layout switcher. |
 | 2 | **Komorebi** | [LGUG2Z/komorebi](https://github.com/LGUG2Z/komorebi) | Snap Layouts / Window Manager | ~18 MB | Stops `komorebic` / `komorebi` cleanly so windows revert to floating management. |
 | 3 | **whkd** | [LGUG2Z/whkd](https://github.com/LGUG2Z/whkd) | Global Hotkeys / PowerToys Shortcuts | ~6 MB | Stops cleanly; native Windows shortcuts resume. |
 | 4 | **Ropy** | [weihyo/ropy](https://github.com/weihyo/ropy) | Clipboard History (`Win+V`) | ~20 MB | Stops cleanly; native Windows `Win+V` resumes. |

@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.4.0] - 2026-12-29
+
+### Changed
+- **Public GPL-3.0 Smooth Custom Fork (`naserme/smooth-custom`):** Converted `naserme/smooth-custom` into a true public GPL-3.0 fork of `fursonek/smooth` (`v0.5.0`) with full source history, license notice, and direct-source GitHub Actions CI. Public unauthenticated release downloads now work for every user out of the box.
+- **Smooth Custom `v0.5.0-custom.9` Bundled & Tracked:** Updated to `v0.5.0-custom.9` including:
+  - Live clickable keyboard input language indicator & switcher (`ENG` / `PER` / ISO 639-2) with chord detection (`Alt+Shift`, `Ctrl+Shift`, `Win+Space`) and right-click language menu.
+  - Browser multi-profile taskbar shortcut fix (preserves `--profile-directory=Default` `.lnk` pins for Chrome/Edge and groups Default profile windows properly).
+  - Two-way Windows 11 `start2.bin` Start Menu sync, Explorer right-click `"Add to Smooth Start"`, and native Windows taskbar Jump Lists.
+
+---
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
